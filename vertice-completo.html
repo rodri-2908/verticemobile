@@ -1,0 +1,2565 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vértice: Crie e Edite</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --grafite: #191919;
+    --grafite2: #232826;
+    --grafite3: #2b332f;
+    --verde: #0b3d2e;
+    --verde2: #0d5c40;
+    --vivido: #35c878;
+    --texto: #ffffff;
+    --suave: rgba(255,255,255,.74);
+  }
+  html, body {
+    margin: 0; height: 100%;
+    background: var(--grafite); color: var(--texto);
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    overflow: hidden;
+  }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  [hidden] { display: none !important; }
+
+  /* Tela inicial */
+  #inicio {
+    position: relative; height: 100dvh;
+    padding: calc(env(safe-area-inset-top) + 28px) 24px calc(env(safe-area-inset-bottom) + 28px);
+    display: flex; flex-direction: column; align-items: center;
+    overflow: hidden; background: var(--grafite);
+  }
+  .forma { position: absolute; border-radius: 50%; filter: blur(48px); pointer-events: none; }
+  .f1 { width: 300px; height: 300px; right: -120px; top: -90px; background: #1c4a30; opacity: .55; }
+  .f2 { width: 260px; height: 260px; left: -150px; top: 38%; background: #143d28; opacity: .5; }
+  .f3 { width: 340px; height: 340px; right: -150px; bottom: -130px; background: #1c4a30; opacity: .45; }
+  .ponto { position: absolute; border-radius: 50%; background: #35c878; opacity: .16; pointer-events: none; }
+  .oval {
+    position: relative; width: min(344px, calc(100vw - 36px)); height: 172px;
+    border: 1.5px solid rgba(255,255,255,.95); border-radius: 999px;
+    background: rgba(20,20,20,.38); display: flex; flex-direction: column;
+    align-items: center; justify-content: center; padding: 0 28px; text-align: center;
+  }
+  .oval h1 { margin: 0; font-size: 54px; line-height: 1; font-weight: 300; letter-spacing: -1px; color: var(--vivido); }
+  .oval .assinatura {
+    font-family: "Dancing Script", "Segoe Script", cursive;
+    font-size: 32px; font-weight: 600; color: var(--vivido); margin-top: 4px;
+  }
+  .frase {
+    position: relative; max-width: 302px; margin: 20px 0 0;
+    text-align: center; font-size: 15.5px; line-height: 1.5; color: var(--suave);
+  }
+  .espaco { flex: 1; min-height: 32px; }
+  .botoes { position: relative; width: min(360px, calc(100vw - 48px)); display: flex; flex-direction: column; gap: 12px; }
+  .linha-botoes { display: flex; gap: 12px; }
+  .linha-botoes .botao-inicio { flex: 1; height: 60px; font-size: 19px; padding: 0 6px; white-space: nowrap; }
+  .botao-inicio.principal { height: 72px; font-size: 26px; }
+  #linguagem { align-self: center; height: 48px; margin-top: 14px; padding: 0 22px; border-radius: 999px; background: rgba(11,61,46,.88); border: 1px solid rgba(255,255,255,.25); color: #fff; font-family: inherit; font-style: normal; font-size: 15px; box-shadow: none; }
+  .botao-inicio {
+    height: 62px; border-radius: 16px;
+    background: linear-gradient(180deg, #fff 0%, #b7ddb0 42%, #1f7a24 100%);
+    color: #17211a; font-family: Georgia, "Times New Roman", serif;
+    font-style: italic; font-weight: 600; font-size: 25px;
+    box-shadow: 0 10px 24px rgba(0,0,0,.35);
+    transition: transform .1s ease;
+  }
+  .botao-inicio:active { transform: scale(.98); }
+  .botao-inicio.menor { height: 54px; font-size: 21px; opacity: .92; }
+
+  /* Linha do Tempo de Vídeo (Estilo CapCut) */
+  #timeline-video {
+    position: absolute; left: 10px; right: 10px; bottom: 10px;
+    background: rgba(20,24,22,.92); border: 1px solid rgba(53,200,120,.35);
+    border-radius: 12px; padding: 6px 10px; display: flex; flex-direction: column; gap: 4px;
+    z-index: 20; backdrop-filter: blur(6px);
+  }
+  .tl-row { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--suave); }
+  .tl-btn {
+    width: 30px; height: 30px; border-radius: 50%; background: var(--verde2);
+    color: #fff; display: grid; place-items: center; font-size: 13px; flex: 0 0 auto;
+  }
+  .tl-slider { flex: 1; accent-color: var(--vivido); height: 4px; }
+  .tl-tempo { font-variant-numeric: tabular-nums; min-width: 78px; text-align: right; color: #fff; }
+  .tl-cabecalho { display: flex; align-items: center; gap: 8px; font-size: 11px; color: #fff; }
+  .tl-cabecalho strong { flex: 1; font-weight: 600; }
+  .tl-acao { height: 28px; padding: 0 10px; border-radius: 999px; background: var(--verde2); color: #fff; font-size: 11px; }
+  #tl-miniaturas { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+  #tl-miniaturas::-webkit-scrollbar { display: none; }
+  .tl-miniatura { flex: 0 0 auto; width: 54px; height: 34px; border-radius: 6px; object-fit: cover; background: #2b332f; border: 2px solid transparent; padding: 0; overflow: hidden; color: var(--suave); font-size: 10px; }
+  .tl-miniatura.atual { border-color: var(--vivido); }
+  #tl-trechos, #tl-textos { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+  #tl-trechos::-webkit-scrollbar, #tl-textos::-webkit-scrollbar { display: none; }
+  .tl-trecho { flex: 0 0 auto; height: 24px; padding: 0 10px; border-radius: 6px; background: rgba(13,92,64,.85); color: #fff; font-size: 11px; border: 1px solid transparent; }
+  .tl-trecho.atual { border-color: #fff; }
+  .tl-texto-chip { flex: 0 0 auto; height: 24px; padding: 0 10px; border-radius: 6px; background: rgba(255,255,255,.14); color: #fff; font-size: 11px; }
+
+  /* Faixa de Slides (Estilo Canva / Apresentações) */
+  #faixa-slides {
+    position: absolute; left: 10px; right: 10px; top: 10px;
+    background: rgba(20,24,22,.90); border: 1px solid rgba(53,200,120,.32);
+    border-radius: 12px; padding: 6px 8px; display: flex; align-items: center; gap: 6px;
+    overflow-x: auto; scrollbar-width: none; z-index: 20; backdrop-filter: blur(6px);
+  }
+  #faixa-slides::-webkit-scrollbar { display: none; }
+  .slide-chip {
+    min-width: 66px; height: 34px; padding: 0 10px; border-radius: 9px;
+    background: #262a2b; color: #dce3e0; font-size: 11px; font-weight: 600;
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px; flex: 0 0 auto;
+    border: 1px solid transparent;
+  }
+  .slide-chip.ativo { background: var(--verde2); border-color: var(--vivido); color: #fff; }
+  .slide-add { background: rgba(53,200,120,.18); border: 1px dashed var(--vivido); color: var(--vivido); }
+
+  /* Editor */
+  #editor {
+    height: 100dvh; width: 100%; display: grid;
+    grid-template-rows: 52px minmax(0,1fr) 84px;
+    grid-template-columns: minmax(0,1fr);
+    overflow: hidden; background: var(--grafite);
+  }
+  #editor > * { min-width: 0; min-height: 0; }
+  #topo {
+    position: relative; z-index: 100; background: #1e2422;
+    display: flex; align-items: center; padding: 0 6px; gap: 4px;
+    border-bottom: 1px solid rgba(255,255,255,.06);
+  }
+  .icone-topo {
+    width: 44px; height: 44px; display: grid; place-items: center;
+    border-radius: 50%; font-size: 20px; color: #fff; flex: 0 0 auto;
+  }
+  .icone-topo:active { background: rgba(255,255,255,.12); }
+  .capsula {
+    display: flex; background: var(--grafite3); border-radius: 20px;
+    height: 38px; overflow: hidden; margin-left: 2px;
+  }
+  .capsula button { width: 44px; height: 38px; font-size: 18px; color: #fff; display: grid; place-items: center; }
+  .capsula button + button { border-left: 1px solid rgba(255,255,255,.14); }
+  .capsula button:disabled { opacity: .32; }
+  .capsula button:active:not(:disabled) { background: var(--verde2); }
+  #titulo-editor { flex: 1; text-align: center; font-weight: 300; letter-spacing: 3px; font-size: 15px; color: rgba(255,255,255,.85); }
+  #salvar { width: 44px; height: 44px; display: grid; place-items: center; }
+  #salvar span {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: var(--verde2); display: grid; place-items: center; font-size: 18px;
+  }
+
+  /* Palco */
+  #palco {
+    position: relative; min-width: 0; min-height: 0;
+    overflow: hidden; background: var(--grafite);
+    display: grid; place-items: center;
+  }
+  #arte {
+    position: relative; flex: none;
+    max-width: calc(100% - 32px); max-height: calc(100% - 32px);
+    box-shadow: 0 12px 34px rgba(0,0,0,.45); background: #fff;
+  }
+  #tela { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #sobreposicao { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #moldura {
+    position: absolute; border: 2px solid #fff;
+    box-shadow: 0 0 0 999px rgba(0,0,0,.55); display: none; touch-action: none; pointer-events: none; will-change: left, top, width, height;
+  }
+  #moldura:before, #moldura:after { content: ""; position: absolute; background: rgba(255,255,255,.45); pointer-events: none; }
+  #moldura:before { left: 33.33%; top: 0; width: 1px; height: 100%; box-shadow: calc(var(--mw, 0px) / 3) 0 0 rgba(255,255,255,.45); }
+  #moldura:after { top: 33.33%; left: 0; height: 1px; width: 100%; }
+  .alca { position: absolute; width: 48px; height: 48px; margin: -24px 0 0 -24px; pointer-events: none; }
+  .alca i {
+    position: absolute; left: 14px; top: 14px; width: 20px; height: 20px;
+    border: 3px solid #fff; border-radius: 4px; background: rgba(13,92,64,.6);
+  }
+
+  /* Barra Inferior */
+  #barra {
+    position: relative; z-index: 100; min-width: 0;
+    background: var(--grafite2); border-top: 1px solid #333839;
+    display: flex; align-items: stretch; padding-bottom: env(safe-area-inset-bottom);
+  }
+  #voltar, #confirmar { width: 52px; flex: 0 0 52px; font-size: 22px; display: grid; place-items: center; }
+  #confirmar span { width: 38px; height: 38px; border-radius: 50%; background: var(--verde2); display: grid; place-items: center; font-size: 18px; }
+  #centro-barra { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; overflow: hidden; }
+  #titulo-barra {
+    height: 24px; display: flex; align-items: center; gap: 8px;
+    font-size: 12px; color: var(--suave); white-space: nowrap;
+    overflow-x: auto; scrollbar-width: none; padding: 0 4px;
+  }
+  #titulo-barra::-webkit-scrollbar, #opcoes::-webkit-scrollbar { display: none; }
+  #opcoes {
+    height: 56px; display: flex; align-items: center; gap: 8px;
+    overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding: 2px 4px 6px;
+  }
+  .opcao {
+    min-width: 60px; height: 48px; padding: 4px 8px; border-radius: 12px;
+    background: #262a2b; color: #fff; font-size: 11px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px; flex: 0 0 auto;
+  }
+  .opcao b { font-size: 17px; font-weight: 400; line-height: 1; }
+  .opcao.ativa { background: var(--verde2); outline: 1px solid rgba(255,255,255,.65); }
+  .opcao:disabled { opacity: .35; }
+  .aba { padding: 4px 12px; border-radius: 999px; background: #262a2b; color: #a7afb2; font-size: 11px; flex: 0 0 auto; }
+  .aba.ativa { background: var(--verde2); color: #fff; }
+  .controle { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; font-size: 12px; color: var(--suave); padding: 0 6px; }
+  .controle input[type=range] { width: 140px; accent-color: var(--vivido); }
+  .controle output { min-width: 36px; text-align: center; color: #fff; background: #262a2b; border-radius: 8px; padding: 4px; font-size: 11px; }
+  .cor { width: 32px; height: 32px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); flex: 0 0 auto; }
+  .cor.ativa { border-color: #fff; box-shadow: 0 0 0 2px var(--verde2); }
+  .campo {
+    height: 40px; border-radius: 10px; border: 1px solid #3a4147;
+    background: #171a1d; color: #fff; padding: 0 12px; min-width: 150px; flex: 0 0 auto;
+  }
+
+  /* Modais e avisos */
+  .modal { position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,.62); display: grid; place-items: end center; }
+  .folha {
+    width: min(430px, 100vw); background: #20262a;
+    border-radius: 22px 22px 0 0; padding: 20px 20px calc(env(safe-area-inset-bottom) + 20px);
+  }
+  .folha h2 { margin: 0 0 10px; font-size: 19px; font-weight: 600; }
+  .folha p { margin: 0 0 12px; font-size: 14px; color: var(--suave); }
+  .folha button { width: 100%; height: 50px; border-radius: 14px; background: #2a3136; margin-top: 10px; font-size: 15px; }
+  .folha button.principal { background: var(--verde2); font-weight: 600; }
+  #aviso {
+    position: fixed; left: 50%; bottom: 104px; transform: translateX(-50%);
+    z-index: 300; background: rgba(20,24,22,.94); color: #fff;
+    padding: 10px 16px; border-radius: 999px; font-size: 13px;
+    opacity: 0; pointer-events: none; transition: opacity .2s; white-space: nowrap;
+    border: 1px solid rgba(53,200,120,.3);
+  }
+  #aviso.mostrar { opacity: 1; }
+  @media (max-width: 360px) { #titulo-editor { display: none; } .oval h1 { font-size: 46px; } .botao-inicio { font-size: 22px; } }
+</style>
+</head>
+<body>
+
+<section id="inicio">
+  <div class="forma f1"></div><div class="forma f2"></div><div class="forma f3"></div>
+  <div class="ponto" style="width:14px;height:14px;left:28px;top:90px"></div>
+  <div class="ponto" style="width:8px;height:8px;right:42px;top:150px"></div>
+  <div class="ponto" style="width:18px;height:18px;left:36px;bottom:120px"></div>
+  <div class="ponto" style="width:7px;height:7px;right:64px;bottom:210px"></div>
+  <div class="oval">
+    <h1>Vértice</h1>
+    <div class="assinatura" data-i18n="assinatura">Crie e Edite</div>
+  </div>
+  <p class="frase" data-i18n="frase">Edite, corrija e salve fotos e crie clipes rápidos de vídeo de forma rápida e intuitiva</p>
+  <div class="espaco"></div>
+  <div class="botoes">
+    <button class="botao-inicio principal" id="escolher" data-i18n="escolher">Escolher Foto</button>
+    <div class="linha-botoes">
+      <button class="botao-inicio" id="tirar" data-i18n="tirar">Tirar Foto</button>
+      <button class="botao-inicio" id="carregar-video" data-i18n="carregarVideo">Carregar Vídeo</button>
+    </div>
+    <button class="botao-inicio menor" id="linguagem">◎ Linguagem · Português (BR) ▾</button>
+  </div>
+</section>
+
+<input id="input-galeria" type="file" accept="image/*" hidden>
+<input id="input-camera" type="file" accept="image/*" capture="environment" hidden>
+<input id="input-video" type="file" accept="video/*" hidden>
+<input id="input-audio" type="file" accept="audio/*" hidden>
+<input id="input-foto-extra" type="file" accept="image/*" hidden>
+<input id="input-lote" type="file" accept="image/*" multiple hidden>
+
+<section id="editor" hidden>
+  <header id="topo">
+    <button class="icone-topo" id="fechar" aria-label="Fechar">✕</button>
+    <div class="capsula">
+      <button id="desfazer" aria-label="Desfazer" disabled>↶</button>
+      <button id="refazer" aria-label="Refazer" disabled>↷</button>
+    </div>
+    <div id="titulo-editor">Vértice</div>
+    <button class="icone-topo" id="comparar" aria-label="Comparar original" title="Segure para ver original">👁</button>
+    <button id="salvar" aria-label="Salvar"><span>↓</span></button>
+  </header>
+  <main id="palco">
+    <div id="arte">
+      <canvas id="tela"></canvas>
+      <canvas id="sobreposicao"></canvas>
+      <div id="moldura"></div>
+    </div>
+    <div id="faixa-slides" hidden></div>
+    <div id="timeline-video" hidden>
+      <div class="tl-cabecalho">
+        <strong id="tl-titulo">Clipe rápido</strong>
+        <button class="tl-acao" id="tl-dividir">Dividir</button>
+        <button class="tl-acao" id="tl-excluir-trecho">Excluir trecho</button>
+      </div>
+      <div id="tl-miniaturas"></div>
+      <div id="tl-trechos"></div>
+      <div id="tl-textos"></div>
+      <div class="tl-row">
+        <button class="tl-btn" id="btn-play" aria-label="Reproduzir">▶</button>
+        <input type="range" class="tl-slider" id="tl-seek" min="0" max="10" step="0.05" value="0">
+        <span class="tl-tempo" id="tl-tempo">0.0s / 0.0s</span>
+      </div>
+    </div>
+  </main>
+  <nav id="barra">
+    <button id="voltar" aria-label="Voltar">‹</button>
+    <div id="centro-barra">
+      <div id="titulo-barra"></div>
+      <div id="opcoes"></div>
+    </div>
+    <button id="confirmar" aria-label="Confirmar"><span>✓</span></button>
+  </nav>
+</section>
+
+<div id="modal" class="modal" hidden><div class="folha" id="folha"></div></div>
+<div id="aviso"></div>
+
+<script>
+"use strict";
+
+/* 1. IDIOMAS */
+const TEXTOS = {
+  pt: {
+    assinatura: "Crie e Edite",
+    frase: "Edite, corrija e salve fotos e crie clipes rápidos de vídeo de forma rápida e intuitiva",
+    escolher: "Escolher Foto", tirar: "Tirar Foto", carregarVideo: "Carregar Vídeo", linguagem: "Linguagem",
+    erroFoto: "Não foi possível abrir essa foto.", copiado: "Copiado. Toque em Colar.",
+    salvo: "Imagem salva!", sairTitulo: "Sair sem salvar?",
+    sairTexto: "Você fez alterações que ainda não foram salvas.",
+    salvarSair: "Salvar e sair", descartarSair: "Descartar e sair", continuar: "Continuar editando",
+    categorias: ["Cortar", "Ajustar", "Filtros", "Retoque", "Seleção", "Texto", "Figurinhas", "Foto +", "Modelos", "Desenhar", "Borrar", "Fundo", "Camadas", "Clipe", "Slides"]
+  },
+  en: {
+    assinatura: "Create and Edit",
+    frase: "Edit, fix and save photos and create quick video clips quickly and intuitively",
+    escolher: "Choose Photo", tirar: "Take Photo", carregarVideo: "Load Video", linguagem: "Language",
+    erroFoto: "Could not open this photo.", copiado: "Copied. Tap Paste.",
+    salvo: "Image saved!", sairTitulo: "Leave without saving?",
+    sairTexto: "You made changes that have not been saved yet.",
+    salvarSair: "Save and leave", descartarSair: "Discard and leave", continuar: "Keep editing",
+    categorias: ["Crop", "Adjust", "Filters", "Retouch", "Selection", "Text", "Stickers", "Add Photo", "Templates", "Draw", "Blur", "Background", "Layers", "Clip", "Slides"]
+  },
+  es: {
+    assinatura: "Crea y Edita",
+    frase: "Edita, corrige y guarda fotos y crea clips rápidos de video de forma rápida e intuitiva",
+    escolher: "Elegir Foto", tirar: "Tomar Foto", carregarVideo: "Cargar Video", linguagem: "Idioma",
+    erroFoto: "No fue posible abrir esta foto.", copiado: "Copiado. Toca Pegar.",
+    salvo: "¡Imagen guardada!", sairTitulo: "¿Salir sin guardar?",
+    sairTexto: "Hiciste cambios que aún no se guardaron.",
+    salvarSair: "Guardar y salir", descartarSair: "Descartar y salir", continuar: "Seguir editando",
+    categorias: ["Recortar", "Ajustar", "Filtros", "Retoque", "Selección", "Texto", "Stickers", "Foto +", "Plantillas", "Dibujar", "Difuminar", "Fondo", "Capas", "Clip", "Diapositivas"]
+  }
+};
+let idioma = localStorage.getItem("vertice-idioma") || "pt";
+const T = () => TEXTOS[idioma] || TEXTOS.pt;
+function aplicarIdioma() {
+  document.documentElement.lang = idioma === "pt" ? "pt-BR" : idioma;
+  document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = T()[el.dataset.i18n] || el.textContent; });
+  const nomesIdioma = { pt: "Português (BR)", en: "English", es: "Español" };
+  const btnLinguagem = document.getElementById("linguagem");
+  if (btnLinguagem) btnLinguagem.textContent = `◎ ${T().linguagem} · ${nomesIdioma[idioma]} ▾`;
+  if (!$("editor").hidden) mostrarCategorias();
+}
+
+/* 2. ESTADO, HISTÓRICO E NAVEGAÇÃO */
+const $ = id => document.getElementById(id);
+const inicio = $("inicio"), editor = $("editor"), palco = $("palco"), arte = $("arte"),
+      tela = $("tela"), sobre = $("sobreposicao"), moldura = $("moldura");
+
+let foto = null, doc = null, historico = [], indiceHistorico = -1,
+    selecionada = null, areaTransferencia = null, sujo = false, mostrandoOriginal = false;
+let modo = "categorias", categoriaAtual = null, estadoFerramenta = {};
+let videoEl = null, ehVideo = false, audioEl = null, videoRaf = null;
+let videoTrim = { inicio: 0, fim: 0, duracao: 0, mutado: false };
+let videoTrechos = [];
+let slides = [], indiceSlide = 0, transicaoSlide = "dissolver";
+
+const AJUSTES_PADRAO = { brilho: 0, contraste: 0, saturacao: 0, temperatura: 0, desfoque: 0, vinheta: 0, grao: 0,
+  exposicao: 0, sombras: 0, altas: 0, curvaSombras: 0, curvaMeios: 0, curvaAltas: 0,
+  perspH: 0, perspV: 0, lente: 0, nitidez: 0, ruido: 0, hsl: {},
+  brancos: 0, pretos: 0, vibrance: 0, tint: 0, clareza: 0, textura: 0, dehaze: 0,
+  grading: { sombras: { matiz: 220, sat: 0 }, meios: { matiz: 40, sat: 0 },
+             altas: { matiz: 45, sat: 0 }, global: { matiz: 0, sat: 0 }, equilibrio: 0 } };
+function estadoInicial(w, h) {
+  return {
+    processVersion: 1,
+    largura: w, altura: h, fundo: "#ffffff",
+    recorte: { x: 0, y: 0, w: 1, h: 1 },
+    quartos: 0, endireitar: 0, espelharH: false, espelharV: false,
+    ajustes: { ...AJUSTES_PADRAO, hsl: {} },
+    pilha: [], camadas: []
+  };
+}
+const clonar = o => JSON.parse(JSON.stringify(o));
+const limitar = (v, min, max) => Math.max(min, Math.min(max, v));
+function garantirAjustes() {
+  if (!doc) return;
+  doc.ajustes = { ...AJUSTES_PADRAO, ...(doc.ajustes || {}) };
+  doc.ajustes.hsl = doc.ajustes.hsl || {};
+  doc.ajustes.grading = { ...AJUSTES_PADRAO.grading, ...(doc.ajustes.grading || {}) };
+  doc.processVersion = doc.processVersion || 1;
+  doc.pilha = Array.isArray(doc.pilha) ? doc.pilha : [];
+  doc.camadas = Array.isArray(doc.camadas) ? doc.camadas : [];
+}
+function definirDimensoes(largura, altura) {
+  doc.largura = limitar(Math.round(largura) || 32, 32, 4096);
+  doc.altura = limitar(Math.round(altura) || 32, 32, 4096);
+  cacheBaseChave = "";
+}
+
+function sincronizarSlideAtual() {
+  if (!doc || !slides.length) return;
+  slides[indiceSlide] = {
+    doc: clonar(doc),
+    transicao: slides[indiceSlide]?.transicao || transicaoSlide
+  };
+}
+
+function inicializarSlidesSePreciso() {
+  if (!doc) return;
+  if (!slides.length) {
+    slides = [{ doc: clonar(doc), transicao: transicaoSlide }];
+    indiceSlide = 0;
+  }
+  renderizarFaixaSlides();
+}
+
+function renderizarFaixaSlides() {
+  const faixa = $("faixa-slides");
+  if (!faixa || ehVideo || !slides.length) { if (faixa) faixa.hidden = true; return; }
+  faixa.hidden = false;
+  faixa.innerHTML = "";
+  slides.forEach((sl, idx) => {
+    const b = document.createElement("button");
+    b.className = "slide-chip" + (idx === indiceSlide ? " ativo" : "");
+    b.textContent = `Slide ${idx + 1}`;
+    b.onclick = () => irParaSlide(idx);
+    faixa.appendChild(b);
+  });
+  const add = document.createElement("button");
+  add.className = "slide-chip slide-add";
+  add.textContent = "+ Slide";
+  add.onclick = () => adicionarSlide();
+  faixa.appendChild(add);
+}
+
+function irParaSlide(idx) {
+  if (idx < 0 || idx >= slides.length) return;
+  sincronizarSlideAtual();
+  indiceSlide = idx;
+  doc = clonar(slides[indiceSlide].doc);
+  transicaoSlide = slides[indiceSlide].transicao || "dissolver";
+  selecionada = null;
+  registrar();
+  renderizarFaixaSlides();
+  desenhar();
+  if (categoriaAtual === 14) abrirSlides();
+}
+
+function adicionarSlide(modelo = "vazio") {
+  if (!doc) return;
+  sincronizarSlideAtual();
+  const baseW = Math.max(1080, doc.largura || 1080);
+  const baseH = Math.round(baseW * 9 / 16);
+  const novo = estadoInicial(baseW, baseH);
+  novo.fundo = "#141917";
+  if (modelo === "titulo") {
+    novo.camadas.push(
+      { ...camadaTextoPadrao("Título do Slide"), y: .42, tamanho: 1.8, fonte: "Forte", cor: "#35c878" },
+      { ...camadaTextoPadrao("Subtítulo ou descrição"), y: .62, tamanho: .85, fonte: "Moderna", cor: "#ffffff" }
+    );
+  } else if (modelo === "encerramento") {
+    novo.fundo = "#0b3d2e";
+    novo.camadas.push(
+      { ...camadaTextoPadrao("Obrigado!"), y: .46, tamanho: 2.0, fonte: "Elegante", cor: "#ffffff" },
+      { ...camadaTextoPadrao("Vértice · Crie e Edite"), y: .68, tamanho: .7, fonte: "Condensada", cor: "#b7ddb0" }
+    );
+  }
+  slides.push({ doc: novo, transicao: transicaoSlide });
+  indiceSlide = slides.length - 1;
+  doc = clonar(novo);
+  selecionada = null;
+  registrar();
+  renderizarFaixaSlides();
+  desenhar();
+  aviso(`Slide ${indiceSlide + 1} criado!`);
+}
+
+function duplicarSlideAtual() {
+  if (!doc) return;
+  sincronizarSlideAtual();
+  const copia = { doc: clonar(doc), transicao: transicaoSlide };
+  slides.splice(indiceSlide + 1, 0, copia);
+  indiceSlide++;
+  doc = clonar(copia.doc);
+  selecionada = null;
+  registrar();
+  renderizarFaixaSlides();
+  desenhar();
+  aviso(`Slide ${indiceSlide + 1} duplicado!`);
+}
+
+function excluirSlideAtual() {
+  if (slides.length <= 1) return aviso("É necessário manter ao menos 1 slide.");
+  slides.splice(indiceSlide, 1);
+  indiceSlide = Math.min(indiceSlide, slides.length - 1);
+  doc = clonar(slides[indiceSlide].doc);
+  selecionada = null;
+  registrar();
+  renderizarFaixaSlides();
+  desenhar();
+  aviso("Slide removido.");
+}
+
+let historicoAssinatura = "";
+function registrar() {
+  const texto = JSON.stringify(doc);
+  if (texto === historicoAssinatura) return;
+  historicoAssinatura = texto;
+  historico = historico.slice(0, indiceHistorico + 1);
+  historico.push(JSON.parse(texto));
+  const limite = texto.length > 2000000 ? 12 : texto.length > 600000 ? 25 : 51;
+  while (historico.length > limite) historico.shift();
+  indiceHistorico = historico.length - 1;
+  sujo = true;
+  if (slides.length) sincronizarSlideAtual();
+  atualizarHistorico();
+}
+function atualizarHistorico() {
+  $("desfazer").disabled = indiceHistorico <= 0;
+  $("refazer").disabled = indiceHistorico >= historico.length - 1;
+}
+function desfazer() {
+  if (indiceHistorico <= 0) return;
+  indiceHistorico--;
+  doc = clonar(historico[indiceHistorico]);
+  historicoAssinatura = JSON.stringify(doc);
+  selecionada = null; sujo = true;
+  atualizarHistorico(); desenhar(); mostrarCategorias();
+}
+function refazer() {
+  if (indiceHistorico >= historico.length - 1) return;
+  indiceHistorico++;
+  doc = clonar(historico[indiceHistorico]);
+  historicoAssinatura = JSON.stringify(doc);
+  selecionada = null; sujo = true;
+  atualizarHistorico(); desenhar(); mostrarCategorias();
+}
+$("desfazer").onclick = desfazer;
+window.addEventListener("keydown", e => {
+  const campo = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? refazer() : desfazer(); }
+  else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") { e.preventDefault(); refazer(); }
+  else if (e.key === "Escape" && !campo && modo !== "categorias") $("voltar").click();
+});
+$("refazer").onclick = refazer;
+
+const btnComparar = $("comparar");
+btnComparar.addEventListener("pointerdown", () => { mostrandoOriginal = true; desenhar(); });
+["pointerup", "pointerleave", "pointercancel"].forEach(ev => {
+  btnComparar.addEventListener(ev, () => { if (mostrandoOriginal) { mostrandoOriginal = false; desenhar(); } });
+});
+
+document.addEventListener("keydown", e => {
+  if (editor.hidden) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? refazer() : desfazer(); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") { e.preventDefault(); refazer(); }
+});
+
+function aviso(texto) {
+  const a = $("aviso"); a.textContent = texto; a.classList.add("mostrar");
+  clearTimeout(a._t); a._t = setTimeout(() => a.classList.remove("mostrar"), 2000);
+}
+function abrirEditor() {
+  inicio.hidden = true; editor.hidden = false;
+  requestAnimationFrame(() => {
+    if (!ehVideo) inicializarSlidesSePreciso();
+    ajustarArte(); desenhar(); mostrarCategorias();
+  });
+}
+function fecharParaInicio() {
+  if (videoEl) { videoEl.pause(); videoEl = null; }
+  if (audioEl) { audioEl.pause(); audioEl = null; }
+  if (videoRaf) { cancelAnimationFrame(videoRaf); videoRaf = null; }
+  ehVideo = false;
+  slides = []; indiceSlide = 0;
+  $("faixa-slides").hidden = true;
+  $("timeline-video").hidden = true;
+  editor.hidden = true; inicio.hidden = false;
+  foto = null; doc = null; historico = []; indiceHistorico = -1;
+  selecionada = null; sujo = false; atualizarHistorico();
+}
+window._verticeVoltar = function() {
+  if (!$("modal").hidden) { $("modal").hidden = true; return true; }
+  if (!editor.hidden) { tentarFechar(); return true; }
+  return false;
+};
+
+/* 3. ESCOLHER E TIRAR FOTO */
+function ligarInput(botao, input) {
+  $(botao).onclick = () => { input.value = ""; input.click(); };
+  input.onchange = () => { if (input.files && input.files[0]) carregarFoto(input.files[0]); };
+}
+ligarInput("escolher", $("input-galeria"));
+ligarInput("tirar", $("input-camera"));
+
+// Carregar Vídeo
+$("carregar-video").onclick = () => { const inp = $("input-video"); inp.value = ""; inp.click(); };
+$("input-video").onchange = e => {
+  const arq = e.target.files && e.target.files[0];
+  if (!arq) return;
+  const url = URL.createObjectURL(arq);
+  const v = document.createElement("video");
+  v.src = url; v.playsInline = true; v.muted = false; v.preload = "auto";
+  v.onloadedmetadata = () => {
+    ehVideo = true; videoEl = v; foto = v;
+    videoTrim = { inicio: 0, fim: v.duration, duracao: v.duration, mutado: false };
+    videoTrechos = [{ inicio: 0, fim: v.duration }];
+    const esc = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight));
+    doc = estadoInicial(Math.round(v.videoWidth * esc), Math.round(v.videoHeight * esc));
+    historico = [clonar(doc)]; indiceHistorico = 0; historicoAssinatura = JSON.stringify(doc); selecionada = null; sujo = false;
+    $("timeline-video").hidden = false;
+    $("tl-seek").max = v.duration.toFixed(2);
+    $("tl-seek").value = 0;
+    atualizarTempoTL();
+    atualizarHistorico(); abrirEditor();
+    gerarMiniaturasVideo(); renderizarTimelineVideo();
+    v.currentTime = 0.01;
+  };
+  v.onerror = () => aviso("Não foi possível abrir o vídeo.");
+};
+
+
+function garantirTrechos() {
+  if (!videoTrechos.length && videoTrim.duracao) videoTrechos = [{ inicio: videoTrim.inicio, fim: videoTrim.fim }];
+  return videoTrechos;
+}
+function duracaoFinalVideo() { return garantirTrechos().reduce((soma, tr) => soma + Math.max(0, tr.fim - tr.inicio), 0); }
+function indiceTrechoAtual() {
+  const t = videoEl ? videoEl.currentTime || 0 : 0;
+  const idx = garantirTrechos().findIndex(tr => t >= tr.inicio && t < tr.fim);
+  return idx >= 0 ? idx : 0;
+}
+function dividirTrecho() {
+  if (!videoEl) return;
+  const t = videoEl.currentTime || 0, idx = indiceTrechoAtual(), tr = garantirTrechos()[idx];
+  if (!tr || t - tr.inicio < 0.3 || tr.fim - t < 0.3) { aviso("Aproxime do meio do trecho para dividir."); return; }
+  videoTrechos.splice(idx, 1, { inicio: tr.inicio, fim: t }, { inicio: t, fim: tr.fim });
+  aviso(`Trecho dividido em ${t.toFixed(1)}s.`); renderizarTimelineVideo();
+}
+function excluirTrecho() {
+  if (!videoEl) return;
+  const trechos = garantirTrechos();
+  if (trechos.length <= 1) { aviso("Divida antes de excluir um trecho."); return; }
+  const idx = indiceTrechoAtual(); trechos.splice(idx, 1);
+  videoEl.currentTime = trechos[Math.min(idx, trechos.length - 1)].inicio;
+  aviso("Trecho excluído do clipe."); renderizarTimelineVideo(); desenhar();
+}
+function renderizarTimelineVideo() {
+  if (!ehVideo || !videoEl) return;
+  const trechos = garantirTrechos(), atual = indiceTrechoAtual();
+  $("tl-titulo").textContent = `Clipe rápido · ${duracaoFinalVideo().toFixed(1)}s`;
+  const caixaTrechos = $("tl-trechos"); caixaTrechos.innerHTML = "";
+  trechos.forEach((tr, i) => {
+    const b = document.createElement("button");
+    b.className = "tl-trecho" + (i === atual ? " atual" : "");
+    b.textContent = `${i + 1} · ${tr.inicio.toFixed(1)}s a ${tr.fim.toFixed(1)}s`;
+    b.onclick = () => { videoEl.currentTime = tr.inicio; atualizarTempoTL(); desenhar(); renderizarTimelineVideo(); };
+    caixaTrechos.appendChild(b);
+  });
+  const caixaTextos = $("tl-textos"); caixaTextos.innerHTML = "";
+  (doc ? doc.camadas.filter(c => c.tipo === "texto") : []).forEach(c => {
+    const b = document.createElement("button"); b.className = "tl-texto-chip";
+    const ini = c.tIni != null ? c.tIni : 0, fim = c.tFim != null ? c.tFim : videoTrim.duracao;
+    b.textContent = `T ${c.texto.slice(0, 12)} · ${ini.toFixed(1)}s a ${fim.toFixed(1)}s`;
+    b.onclick = () => { selecionada = c.id; videoEl.currentTime = ini; desenhar(); };
+    caixaTextos.appendChild(b);
+  });
+  document.querySelectorAll(".tl-miniatura").forEach(el => {
+    const seg = +el.dataset.segundo;
+    el.classList.toggle("atual", seg >= trechos[atual].inicio && seg < trechos[atual].fim);
+  });
+}
+function gerarMiniaturasVideo() {
+  const caixa = $("tl-miniaturas"); caixa.innerHTML = "";
+  if (!videoEl || !videoTrim.duracao) return;
+  const passo = videoTrim.duracao > 60 ? Math.ceil(videoTrim.duracao / 60) : videoTrim.duracao > 30 ? 2 : 1;
+  const segundos = [];
+  for (let s = 0; s < videoTrim.duracao; s += passo) segundos.push(s);
+  segundos.forEach(s => {
+    const b = document.createElement("button");
+    b.className = "tl-miniatura"; b.dataset.segundo = s; b.textContent = `${s}s`;
+    b.onclick = () => { videoEl.currentTime = s; atualizarTempoTL(); desenhar(); renderizarTimelineVideo(); };
+    caixa.appendChild(b);
+  });
+  const copia = document.createElement("video");
+  copia.src = videoEl.src; copia.muted = true; copia.playsInline = true; copia.preload = "auto";
+  let i = 0;
+  const capturar = () => { if (i < segundos.length) copia.currentTime = Math.min(segundos[i] + 0.05, Math.max(0, videoTrim.duracao - 0.05)); };
+  copia.onseeked = () => {
+    try {
+      const c = document.createElement("canvas"); c.width = 108; c.height = 68;
+      c.getContext("2d").drawImage(copia, 0, 0, c.width, c.height);
+      const img = document.createElement("img");
+      img.className = "tl-miniatura"; img.dataset.segundo = segundos[i]; img.src = c.toDataURL("image/jpeg", .7);
+      img.onclick = caixa.children[i].onclick;
+      caixa.replaceChild(img, caixa.children[i]);
+    } catch (e) {}
+    i++; capturar();
+  };
+  copia.onloadedmetadata = capturar;
+}
+$("tl-dividir").onclick = dividirTrecho;
+$("tl-excluir-trecho").onclick = excluirTrecho;
+
+function atualizarTempoTL() {
+  if (!videoEl) return;
+  const cur = videoEl.currentTime || 0, dur = videoTrim.duracao || 0;
+  $("tl-tempo").textContent = `${cur.toFixed(1)}s / ${dur.toFixed(1)}s`;
+  $("tl-seek").value = cur;
+}
+let ultimoFrameVideo = 0;
+function loopVideo(agora = 0) {
+  if (!videoEl || videoEl.paused) { $("btn-play").textContent = "▶"; return; }
+  if (agora - ultimoFrameVideo < 33) { videoRaf = requestAnimationFrame(loopVideo); return; }
+  ultimoFrameVideo = agora;
+  const trechos = garantirTrechos(), idx = indiceTrechoAtual(), trecho = trechos[idx];
+  if (videoEl.currentTime >= trecho.fim || videoEl.currentTime < trecho.inicio) {
+    const proximo = trechos[idx + 1] || trechos[0];
+    videoEl.currentTime = proximo.inicio;
+    if (!trechos[idx + 1] && audioEl) audioEl.currentTime = 0;
+    renderizarTimelineVideo();
+  }
+  atualizarTempoTL();
+  desenhar();
+  videoRaf = requestAnimationFrame(loopVideo);
+}
+$("btn-play").onclick = () => {
+  if (!videoEl) return;
+  if (videoEl.paused) {
+    if (!garantirTrechos().some(tr => videoEl.currentTime >= tr.inicio && videoEl.currentTime < tr.fim)) {
+      videoEl.currentTime = garantirTrechos()[0].inicio;
+      if (audioEl) audioEl.currentTime = 0;
+    }
+    videoEl.play();
+    if (audioEl) audioEl.play().catch(() => {});
+    $("btn-play").textContent = "⏸";
+    loopVideo();
+  } else {
+    videoEl.pause();
+    if (audioEl) audioEl.pause();
+    $("btn-play").textContent = "▶";
+  }
+};
+$("tl-seek").oninput = e => {
+  if (!videoEl) return;
+  videoEl.currentTime = +e.target.value;
+  atualizarTempoTL();
+  desenhar();
+};
+
+function carregarFoto(arquivo) {
+  ehVideo = false;
+  if (videoEl) { videoEl.pause(); videoEl = null; }
+  if (audioEl) { audioEl.pause(); audioEl = null; }
+  slides = []; indiceSlide = 0; videoTrechos = [];
+  molduraEstado = { x: .08, y: .08, w: .84, h: .84, proporcao: 0 };
+  $("faixa-slides").hidden = true;
+  $("timeline-video").hidden = true;
+  const url = URL.createObjectURL(arquivo), img = new Image();
+  img.onload = () => {
+    if (!img.naturalWidth) { aviso(T().erroFoto); return; }
+    foto = img;
+    const escala = Math.min(1, 4096 / Math.max(img.naturalWidth, img.naturalHeight));
+    doc = estadoInicial(Math.round(img.naturalWidth * escala), Math.round(img.naturalHeight * escala));
+    historico = [clonar(doc)]; indiceHistorico = 0; historicoAssinatura = JSON.stringify(doc); selecionada = null; sujo = false;
+    atualizarHistorico(); abrirEditor();
+  };
+  img.onerror = () => aviso(T().erroFoto);
+  img.src = url;
+}
+
+$("linguagem").onclick = () => {
+  const folha = $("folha");
+  folha.innerHTML = `<h2>${T().linguagem}</h2>`;
+  [["pt", "Português"], ["en", "English"], ["es", "Español"]].forEach(([codigo, nome]) => {
+    const b = document.createElement("button");
+    b.textContent = nome;
+    if (codigo === idioma) b.className = "principal";
+    b.onclick = () => {
+      idioma = codigo; localStorage.setItem("vertice-idioma", codigo);
+      $("modal").hidden = true; aplicarIdioma();
+    };
+    folha.appendChild(b);
+  });
+  $("modal").hidden = false;
+};
+$("modal").onclick = e => { if (e.target.id === "modal") $("modal").hidden = true; };
+
+/* 4. RENDERIZAÇÃO */
+const FILTROS_COR = {
+  "Natural": [1.03, 1.03, 1.05, 0, 0], "Vivo": [1.05, 1.12, 1.35, 0, 0], "Suave": [1.08, .92, .92, 0, 0],
+  "Ciberpunk": [1.06, 1.30, 1.70, 0, -16], "Red Dead": [1.05, 1.25, 1.15, .48, -12],
+  "Golden Hour": [1.10, 1.08, 1.38, .32, -10], "Nightfall": [.82, 1.22, .90, 0, 16],
+  "Califórnia": [1.12, 1.04, 1.25, .14, -4], "Dark Fantasy": [.84, 1.32, .80, .15, 12],
+  "Old Money": [1.03, .92, .70, .24, -6], "Filme": [1.04, .95, .90, .22, -4],
+  "Quente": [1.05, 1.03, 1.12, .18, -6], "Frio": [1.02, 1.05, .95, 0, 10],
+  "P&B": [1.03, 1.08, 0, 0, 0], "P&B Forte": [1.02, 1.32, 0, 0, 0], "Sépia": [1.04, .98, .75, .65, -8]
+};
+const REFLEXOS = ["Espelho d'Água", "Neon Molhado", "Vidro", "Lente"];
+const PAPEIS = ["Papel Jornal", "Papel Kraft", "Papel Aquarela", "Papel Amassado", "Plástico", "Vitral", "Vinheta", "Analógico"];
+
+// Cache em memória de imagens extras (colagem e figurinhas salvas)
+const cacheImagens = {};
+function obterImagem(src, aoCarregar) {
+  if (cacheImagens[src]) return cacheImagens[src];
+  const img = new Image();
+  img.onload = () => {
+    const chaves = Object.keys(cacheImagens);
+    if (chaves.length >= 24) delete cacheImagens[chaves[0]];
+    cacheImagens[src] = img;
+    if (aoCarregar) aoCarregar();
+  };
+  img.onerror = () => {};
+  img.src = src;
+  return null;
+}
+
+// Figurinhas salvas no dispositivo
+function carregarFigurinhasSalvas() {
+  try { return JSON.parse(localStorage.getItem("vertice-figurinhas") || "[]"); }
+  catch (e) { return []; }
+}
+function salvarFigurinhaLocal(dataUrl) {
+  const lista = carregarFigurinhasSalvas();
+  lista.unshift(dataUrl);
+  if (lista.length > 20) lista.pop();
+  try { localStorage.setItem("vertice-figurinhas", JSON.stringify(lista)); aviso("Figurinha guardada!"); }
+  catch (e) { aviso("Memória cheia para figurinhas."); }
+}
+
+function filtroCSS() {
+  const a = doc.ajustes;
+  let b = 1 + a.brilho / 200, c = 1 + a.contraste / 200, s = 1 + a.saturacao / 100, sep = 0, matiz = 0;
+  doc.pilha.filter(f => f.tipo === "cor").forEach(f => {
+    const p = FILTROS_COR[f.nome] || [1, 1, 1, 0, 0], i = f.intensidade / 100;
+    b *= 1 + (p[0] - 1) * i; c *= 1 + (p[1] - 1) * i; s *= 1 + (p[2] - 1) * i;
+    sep += p[3] * i; matiz += p[4] * i;
+  });
+  return `brightness(${b}) contrast(${c}) saturate(${Math.max(0, s)}) sepia(${Math.min(1, sep)}) hue-rotate(${matiz}deg) blur(${a.desfoque / 12 + (a.ruido || 0) / 28}px)`;
+}
+
+function desenharBase(ctx, w, h, comFiltro = true) {
+  ctx.save(); ctx.fillStyle = doc.fundo; ctx.fillRect(0, 0, w, h);
+  const r = doc.recorte;
+  const fw = ehVideo ? (videoEl.videoWidth || 1) : foto.naturalWidth;
+  const fh = ehVideo ? (videoEl.videoHeight || 1) : foto.naturalHeight;
+  const sx = r.x * fw, sy = r.y * fh, sw = r.w * fw, sh = r.h * fh;
+  ctx.translate(w / 2, h / 2);
+  const perspH = (doc.ajustes.perspH || 0) / 260, perspV = (doc.ajustes.perspV || 0) / 260;
+  if (perspH || perspV) ctx.transform(1, perspV, perspH, 1, 0, 0);
+  ctx.rotate((doc.quartos * 90 + doc.endireitar) * Math.PI / 180);
+  ctx.scale(doc.espelharH ? -1 : 1, doc.espelharV ? -1 : 1);
+  const troca = doc.quartos % 2 === 1, dw = troca ? h : w, dh = troca ? w : h;
+  const esc = 1 + Math.abs(doc.endireitar) / 160;
+  if (comFiltro && !mostrandoOriginal) ctx.filter = filtroCSS();
+  const imgBase = (!ehVideo && doc.fotoSemFundo && cacheImagens[doc.fotoSemFundo]) ? cacheImagens[doc.fotoSemFundo] : foto;
+  ctx.drawImage(imgBase, sx, sy, sw, sh, -dw * esc / 2, -dh * esc / 2, dw * esc, dh * esc);
+  ctx.filter = "none"; ctx.restore();
+  if (comFiltro && !mostrandoOriginal) { desenharEfeitos(ctx, w, h); aplicarRevelacao(ctx, w, h); }
+}
+
+let cacheBase = null, cacheBaseChave = "";
+function telaBaseTemporaria(w, h) {
+  const chave = [Math.round(w), Math.round(h), foto && foto.src ? foto.src.slice(-64) : "",
+    JSON.stringify([doc.recorte, doc.ajustes, doc.quartos, doc.endireitar, doc.espelharH, doc.espelharV, doc.fundo, doc.fotoSemFundo || ""])].join("|");
+  if (cacheBase && cacheBaseChave === chave) return cacheBase;
+  if (!cacheBase) cacheBase = document.createElement("canvas");
+  cacheBase.width = Math.max(2, Math.round(w)); cacheBase.height = Math.max(2, Math.round(h));
+  cacheBaseChave = chave;
+  const pilha = doc.pilha; doc.pilha = [];
+  desenharBase(cacheBase.getContext("2d", { willReadFrequently: true }), cacheBase.width, cacheBase.height, true);
+  doc.pilha = pilha; return cacheBase;
+}
+
+
+/* Revelação fina: exposição, sombras, altas, curvas, HSL e nitidez sem tocar no original */
+function rgbParaHsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2;
+  if (max === min) return [0, 0, l];
+  const d = max - min, s = l > .5 ? d / (2 - max - min) : d / (max + min);
+  let h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, s, l];
+}
+function hslParaRgb(h, s, l) {
+  h = ((h % 360) + 360) % 360 / 360;
+  const f = n => { const k = (n + h * 12) % 12; return l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)); };
+  return [f(0) * 255, f(8) * 255, f(4) * 255];
+}
+const BANDAS_HSL = { vermelho: [10, 22], laranja: [50, 34], amarelo: [95, 40], verde: [140, 44],
+  ciano: [180, 46], azul: [255, 85], roxo: [320, 34], magenta: [350, 22] };
+let cacheAlcance = { chave: "", span: 5 };
+function medirAlcanceTonal() {
+  const chave = (foto && foto.src ? foto.src.slice(-64) : "") + JSON.stringify(doc.recorte);
+  if (cacheAlcance.chave === chave) return cacheAlcance.span;
+  let span = 5;
+  try {
+    const c = document.createElement("canvas");
+    const esc = 384 / Math.max(foto.naturalWidth, foto.naturalHeight);
+    c.width = Math.max(8, Math.round(foto.naturalWidth * esc));
+    c.height = Math.max(8, Math.round(foto.naturalHeight * esc));
+    const x = c.getContext("2d", { willReadFrequently: true });
+    x.drawImage(foto, doc.recorte.x * foto.naturalWidth, doc.recorte.y * foto.naturalHeight,
+      doc.recorte.w * foto.naturalWidth, doc.recorte.h * foto.naturalHeight, 0, 0, c.width, c.height);
+    const d = x.getImageData(0, 0, c.width, c.height).data;
+    const lum = [];
+    for (let i = 0; i < d.length; i += 16) lum.push(Math.log2(Math.max(1, .2126 * d[i] + .7152 * d[i + 1] + .0722 * d[i + 2]) / 255));
+    lum.sort((a, b) => a - b);
+    const p2 = lum[Math.floor(lum.length * .02)], p99 = lum[Math.floor(lum.length * .99)];
+    span = limitar(p99 - p2, 1, 8);
+  } catch (e) {}
+  cacheAlcance = { chave, span };
+  return span;
+}
+const GAMA = new Float32Array(256), GAMA_INV = new Float32Array(1024);
+for (let i = 0; i < 256; i++) GAMA[i] = Math.pow(i / 255, 2.2);
+for (let i = 0; i < 1024; i++) GAMA_INV[i] = Math.pow(i / 1023, 1 / 2.2);
+function aplicarRevelacao(ctx, w, h) {
+  garantirAjustes();
+  const a = doc.ajustes;
+  const hslAtivo = Object.values(a.hsl).some(v => v && (v.matiz || v.sat || v.luz));
+  const gradingAtivo = ["sombras", "meios", "altas", "global"].some(k => a.grading[k] && a.grading[k].sat);
+  const precisa = a.exposicao || a.sombras || a.altas || a.brancos || a.pretos || a.vibrance || a.tint ||
+    a.clareza || a.dehaze || a.curvaSombras || a.curvaMeios || a.curvaAltas || a.nitidez || a.textura ||
+    hslAtivo || gradingAtivo;
+  if (!precisa || ehVideo || !w || !h) return;
+
+  /* Alcance tonal da foto: realces agem relativo a ele, nao a nivel absoluto */
+  const span = a.altas ? medirAlcanceTonal() : 5;
+  const forcaAltas = Math.max(.2, .7 * Math.pow(span / 5, 2.4));
+  const baixoAltas = -1 - .8 * Math.max(span - 5, 0);
+  const suave = (e0, e1, x) => { const u = limitar((x - e0) / (e1 - e0), 0, 1); return u * u * (3 - 2 * u); };
+
+  /* LUT composta: brancos alcancando meios-tons + curva parametrica larga + monotona */
+  const chaveLut = [a.brancos, a.pretos, a.curvaSombras, a.curvaMeios, a.curvaAltas, a.dehaze].join(",");
+  if (aplicarRevelacao.chaveLut !== chaveLut) {
+    aplicarRevelacao.chaveLut = chaveLut;
+    const lut = new Float32Array(256);
+    for (let v = 0; v < 256; v++) {
+      let x = v / 255;
+      x += (a.brancos || 0) / 100 * .16 * suave(.18, 1, x) * x;
+      x += (a.pretos || 0) / 100 * .14 * (1 - suave(0, .82, x)) * (x - .12);
+      const g = (centro, largura) => Math.exp(-Math.pow((x - centro) / largura, 2));
+      x += ((a.curvaSombras || 0) * g(.16, .26) + (a.curvaMeios || 0) * g(.5, .3) +
+            (a.curvaAltas || 0) * g(.84, .26)) / 420;
+      x += (a.dehaze || 0) / 100 * .08 * (x - .18) * (1 - x);
+      lut[v] = limitar(x, 0, 1);
+    }
+    for (let v = 1; v < 256; v++) lut[v] = Math.max(lut[v], lut[v - 1]);
+    aplicarRevelacao.lut = lut;
+  }
+  const lut = aplicarRevelacao.lut;
+  const fatorExp = Math.pow(2, (a.exposicao || 0) / 55);
+  const alturaFaixa = Math.max(64, Math.floor(2000000 / Math.max(1, w)));
+  for (let y0 = 0; y0 < h; y0 += alturaFaixa) {
+    const altura = Math.min(alturaFaixa, h - y0);
+    let img;
+    try { img = ctx.getImageData(0, y0, w, altura); } catch (e) { return; }
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      let r = GAMA[d[i]] * fatorExp;
+      let g = GAMA[d[i + 1]] * fatorExp * (1 - (a.tint || 0) / 420);
+      let b = GAMA[d[i + 2]] * fatorExp;
+      r = GAMA_INV[Math.round(limitar(r, 0, 1) * 1023)];
+      g = GAMA_INV[Math.round(limitar(g, 0, 1) * 1023)];
+      b = GAMA_INV[Math.round(limitar(b, 0, 1) * 1023)];
+      const lum = .2126 * r + .7152 * g + .0722 * b;
+      /* tom local: realces relativo ao alcance, sombras na base */
+      let desloc = 0;
+      if (a.altas) desloc += a.altas / 100 * forcaAltas * .22 * suave(baixoAltas / 4 + .5, 1, lum) * (1 - lum);
+      if (a.sombras) desloc += a.sombras / 100 * .2 * Math.pow(1 - lum, 2) * lum * 2;
+      if (a.clareza) desloc += a.clareza / 100 * .12 * (lum - .5) * (1 - Math.abs(lum * 2 - 1));
+      if (desloc) { const esc = lum > .001 ? (lum + desloc) / lum : 1; r *= esc; g *= esc; b *= esc; }
+      /* vibrance com protecao de pele, antes da curva */
+      if (a.vibrance) {
+        const [hh, ss] = rgbParaHsl(r * 255, g * 255, b * 255);
+        const pele = Math.max(0, 1 - Math.abs(hh - 28) / 32);
+        const ganho = a.vibrance / 100 * (1 - ss) * (1 - pele * .65) * Math.min(1, lum * 3);
+        const media = (r + g + b) / 3;
+        r += (r - media) * ganho; g += (g - media) * ganho; b += (b - media) * ganho;
+      }
+      /* mixer HSL 8 bandas, antes de brancos e curvas */
+      if (hslAtivo) {
+        let [hh, ss, ll] = rgbParaHsl(limitar(r, 0, 1) * 255, limitar(g, 0, 1) * 255, limitar(b, 0, 1) * 255);
+        for (const [cor, [centro, largura]] of Object.entries(BANDAS_HSL)) {
+          const ajuste = a.hsl[cor]; if (!ajuste) continue;
+          let dist = Math.abs(hh - centro); if (dist > 180) dist = 360 - dist;
+          const peso = Math.exp(-Math.pow(dist / (largura / 1.6), 2)) * Math.min(1, ss * 2.4);
+          if (peso < .01) continue;
+          const naoLinear = v => Math.sign(v) * Math.pow(Math.abs(v) / 100, 1.35) * 100;
+          hh += (ajuste.matiz || 0) * peso * .55;
+          ss = limitar(ss * (1 + naoLinear(ajuste.sat || 0) / 100 * peso), 0, 1);
+          ll = limitar(ll + naoLinear(ajuste.luz || 0) / 340 * peso, 0, 1);
+        }
+        [r, g, b] = hslParaRgb(hh, ss, ll).map(v => v / 255);
+      }
+      /* curva preservando matiz: LUT no maior e menor canal, meio mantem posicao relativa */
+      const canais = [limitar(r, 0, 1), limitar(g, 0, 1), limitar(b, 0, 1)];
+      const maior = Math.max(...canais), menor = Math.min(...canais);
+      const maiorNovo = lut[Math.round(maior * 255)], menorNovo = lut[Math.round(menor * 255)];
+      const faixa = maior - menor;
+      const saida = canais.map(v => faixa < .0001 ? maiorNovo :
+        menorNovo + (v - menor) / faixa * (maiorNovo - menorNovo));
+      [r, g, b] = saida;
+      /* grading depois das curvas, picos deslocados */
+      if (gradingAtivo) {
+        const l2 = .2126 * r + .7152 * g + .0722 * b;
+        const eq = (a.grading.equilibrio || 0) / 200;
+        [["sombras", .33 + eq], ["meios", .59], ["altas", .84 + eq], ["global", .62]].forEach(([nome, pico]) => {
+          const roda = a.grading[nome];
+          if (!roda || !roda.sat) return;
+          const peso = Math.exp(-Math.pow((l2 - pico) / .3, 2)) * roda.sat / 100 * .16;
+          const [gr, gg, gb] = hslParaRgb(roda.matiz || 0, 1, .5).map(v => v / 255);
+          r += (gr - .5) * peso; g += (gg - .5) * peso; b += (gb - .5) * peso;
+        });
+      }
+      d[i] = limitar(r, 0, 1) * 255; d[i + 1] = limitar(g, 0, 1) * 255; d[i + 2] = limitar(b, 0, 1) * 255;
+    }
+    const forcaDetalhe = (a.nitidez || 0) + (a.textura || 0) * .7;
+    if (forcaDetalhe && w * h <= 3500000) {
+      const copia = new Uint8ClampedArray(d), forca = forcaDetalhe / 130;
+      for (let y = 1; y < altura - 1; y++) for (let x = 1; x < w - 1; x++) {
+        const i = (y * w + x) * 4;
+        for (let c = 0; c < 3; c++) {
+          const media = (copia[i - 4 + c] + copia[i + 4 + c] + copia[i - w * 4 + c] + copia[i + w * 4 + c]) / 4;
+          d[i + c] = copia[i + c] + (copia[i + c] - media) * forca;
+        }
+      }
+    }
+    ctx.putImageData(img, 0, y0);
+  }
+}
+
+function desenharEfeitos(ctx, w, h) {
+  const temp = doc.ajustes.temperatura;
+  if (temp) {
+    ctx.save(); ctx.globalAlpha = Math.abs(temp) / 320;
+    ctx.globalCompositeOperation = "soft-light";
+    ctx.fillStyle = temp > 0 ? "#ff8a2a" : "#3a7bd5";
+    ctx.fillRect(0, 0, w, h); ctx.restore();
+  }
+  doc.pilha.forEach(f => {
+    const i = f.intensidade / 100; ctx.save();
+    if (f.nome === "Ciberpunk") {
+      const g = ctx.createLinearGradient(0, 0, w, 0);
+      g.addColorStop(0, "rgba(0,229,255,.55)"); g.addColorStop(1, "rgba(255,46,158,.55)");
+      ctx.globalAlpha = .42 * i; ctx.globalCompositeOperation = "overlay";
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    } else if (f.nome === "Red Dead") {
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, "rgba(180,35,20,.55)"); g.addColorStop(1, "rgba(245,170,60,.45)");
+      ctx.globalAlpha = .48 * i; ctx.globalCompositeOperation = "overlay";
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    } else if (f.nome === "Golden Hour") {
+      const g = ctx.createRadialGradient(w * .82, h * .12, 0, w * .82, h * .12, w * .85);
+      g.addColorStop(0, "rgba(255,180,70,.85)"); g.addColorStop(1, "rgba(255,180,70,0)");
+      ctx.globalAlpha = .45 * i; ctx.globalCompositeOperation = "soft-light";
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    } else if (f.nome === "Nightfall") {
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, "rgba(20,30,90,.65)"); g.addColorStop(1, "rgba(80,20,120,.45)");
+      ctx.globalAlpha = .5 * i; ctx.globalCompositeOperation = "multiply";
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    } else if (f.nome === "Califórnia") {
+      const g = ctx.createLinearGradient(0, 0, w, h);
+      g.addColorStop(0, "rgba(255,210,130,.45)"); g.addColorStop(1, "rgba(80,200,220,.35)");
+      ctx.globalAlpha = .38 * i; ctx.globalCompositeOperation = "screen";
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    } else if (f.nome === "Dark Fantasy") {
+      const g = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .2, w / 2, h / 2, Math.max(w, h) * .75);
+      g.addColorStop(0, "rgba(110,50,180,.2)"); g.addColorStop(1, "rgba(10,15,25,.8)");
+      ctx.globalAlpha = .55 * i; ctx.globalCompositeOperation = "multiply";
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    } else if (f.nome === "Old Money") {
+      ctx.globalAlpha = .34 * i; ctx.globalCompositeOperation = "soft-light";
+      ctx.fillStyle = "#c9b99b"; ctx.fillRect(0, 0, w, h);
+    } else if (f.nome === "Filme") {
+      ctx.globalAlpha = .18 * i; ctx.globalCompositeOperation = "screen";
+      ctx.fillStyle = "#2b4238"; ctx.fillRect(0, 0, w, h);
+    }
+    if (f.tipo === "reflexo") {
+      if (f.nome === "Vidro") {
+        const g = ctx.createLinearGradient(0, 0, w, h);
+        g.addColorStop(.25, "rgba(255,255,255,0)"); g.addColorStop(.45, "rgba(255,255,255,.55)"); g.addColorStop(.6, "rgba(255,255,255,0)");
+        ctx.globalAlpha = i; ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      } else if (f.nome === "Lente") {
+        const g = ctx.createRadialGradient(w * .78, h * .16, 0, w * .78, h * .16, w * .45);
+        g.addColorStop(0, "rgba(255,255,255,.85)"); g.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.globalAlpha = .6 * i; ctx.globalCompositeOperation = "screen";
+        ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      } else {
+        const alt = h * .28;
+        ctx.globalAlpha = .5 * i; ctx.translate(0, h); ctx.scale(1, -1);
+        ctx.drawImage(telaBaseTemporaria(w, h), 0, 0, w, alt, 0, 0, w, alt);
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        const g = ctx.createLinearGradient(0, h - alt, 0, h);
+        g.addColorStop(0, "rgba(0,0,0,0)");
+        g.addColorStop(1, f.nome === "Neon Molhado" ? "rgba(0,180,255,.45)" : "rgba(10,40,50,.45)");
+        ctx.globalAlpha = i; ctx.fillStyle = g; ctx.fillRect(0, h - alt, w, alt);
+      }
+    }
+    if (f.tipo === "papel") {
+      if (f.nome === "Plástico") {
+        const g = ctx.createLinearGradient(0, 0, w, h);
+        g.addColorStop(0, "rgba(255,255,255,.35)"); g.addColorStop(.2, "rgba(255,255,255,.02)");
+        g.addColorStop(.45, "rgba(255,255,255,.45)"); g.addColorStop(.6, "rgba(255,255,255,0)");
+        g.addColorStop(.85, "rgba(255,255,255,.3)"); g.addColorStop(1, "rgba(255,255,255,.05)");
+        ctx.globalAlpha = .65 * i; ctx.globalCompositeOperation = "screen";
+        ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = "rgba(255,255,255,.28)"; ctx.lineWidth = 2;
+        for (let k = 0; k < 6; k++) {
+          ctx.beginPath(); ctx.moveTo(w * (k * .2), 0); ctx.lineTo(w * (k * .15 + .1), h); ctx.stroke();
+        }
+      } else if (f.nome === "Vitral") {
+        const coresV = ["rgba(255,70,120,.28)", "rgba(50,180,255,.28)", "rgba(255,210,60,.25)", "rgba(80,230,150,.28)"];
+        const cols = 4, rows = 4, cw = w / cols, ch = h / rows;
+        ctx.globalAlpha = .75 * i; ctx.globalCompositeOperation = "overlay";
+        for (let rx = 0; rx < cols; rx++) {
+          for (let ry = 0; ry < rows; ry++) {
+            ctx.fillStyle = coresV[(rx + ry) % coresV.length];
+            ctx.fillRect(rx * cw, ry * ch, cw, ch);
+            ctx.strokeStyle = "rgba(15,15,20,.65)"; ctx.lineWidth = 3;
+            ctx.strokeRect(rx * cw, ry * ch, cw, ch);
+          }
+        }
+      } else if (f.nome === "Vinheta") {
+        const g = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .25, w / 2, h / 2, Math.max(w, h) * .72);
+        g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, `rgba(0,0,0,${.85 * i})`);
+        ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      } else if (f.nome === "Analógico") {
+        ctx.globalAlpha = .25 * i; ctx.globalCompositeOperation = "screen";
+        const g = ctx.createLinearGradient(0, 0, w, 0);
+        g.addColorStop(0, "rgba(255,90,40,.65)"); g.addColorStop(.15, "rgba(255,180,60,0)");
+        g.addColorStop(.85, "rgba(255,180,60,0)"); g.addColorStop(1, "rgba(255,70,20,.45)");
+        ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+        ctx.globalCompositeOperation = "source-over";
+        let sem = 99; const rand = () => { sem = (sem * 1103515245 + 12345) % 2147483648; return sem / 2147483648; };
+        for (let n = 0; n < 700 * i; n++) {
+          ctx.globalAlpha = rand() * .16; ctx.fillStyle = rand() > .5 ? "#fff" : "#222";
+          ctx.fillRect(rand() * w, rand() * h, 1.8, 1.8);
+        }
+      } else if (f.nome === "Papel Amassado") {
+        ctx.globalAlpha = .28 * i; ctx.globalCompositeOperation = "multiply";
+        ctx.fillStyle = "#ded8ca"; ctx.fillRect(0, 0, w, h);
+        ctx.globalCompositeOperation = "source-over";
+        let sem = 42; const rand = () => { sem = (sem * 1103515245 + 12345) % 2147483648; return sem / 2147483648; };
+        for (let n = 0; n < 18; n++) {
+          ctx.globalAlpha = .16 * i; ctx.strokeStyle = n % 2 ? "#fff" : "#5e5548"; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(rand() * w, 0); ctx.lineTo(rand() * w, h); ctx.stroke();
+        }
+      } else {
+        const cores = { "Papel Jornal": "#e8e2d2", "Papel Kraft": "#b98a56", "Papel Aquarela": "#f2ead8" };
+        ctx.globalAlpha = .28 * i; ctx.globalCompositeOperation = "multiply";
+        ctx.fillStyle = cores[f.nome] || "#eee"; ctx.fillRect(0, 0, w, h);
+      }
+    }
+    ctx.restore();
+  });
+
+  // Vinheta Lightroom
+  const vinheta = Math.max(doc.ajustes.vinheta / 100 * .8, doc.pilha.some(f => ["Ciberpunk", "Red Dead", "Golden Hour", "Nightfall", "Dark Fantasy", "Old Money"].includes(f.nome)) ? .35 : 0);
+  if (vinheta > 0) {
+    const g = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .35, w / 2, h / 2, Math.max(w, h) * .75);
+    g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, `rgba(0,0,0,${vinheta})`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  }
+  // Grão de Filme
+  if (doc.ajustes.grao > 0) {
+    ctx.save(); let sem = 42;
+    const rand = () => { sem = (sem * 1103515245 + 12345) % 2147483648; return sem / 2147483648; };
+    const total = Math.floor(doc.ajustes.grao * 22);
+    for (let n = 0; n < total; n++) {
+      ctx.globalAlpha = rand() * .16;
+      ctx.fillStyle = rand() > .5 ? "#fff" : "#000";
+      ctx.fillRect(rand() * w, rand() * h, 1.5, 1.5);
+    }
+    ctx.restore();
+  }
+}
+
+function caminhoForma(ctx, tipo, x, y, w, h, path) {
+  ctx.beginPath();
+  if (tipo === "elipse") ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+  else if (tipo === "triangulo") { ctx.moveTo(x + w / 2, y); ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); ctx.closePath(); }
+  else if (tipo === "estrela") {
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? w * .22 : w * .5;
+      const px = x + w / 2 + Math.cos(a) * r, py = y + h / 2 + Math.sin(a) * r;
+      i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+    }
+    ctx.closePath();
+  } else if (tipo === "coracao") {
+    ctx.moveTo(x + w / 2, y + h);
+    ctx.bezierCurveTo(x - w * .1, y + h * .55, x + w * .12, y - h * .05, x + w / 2, y + h * .28);
+    ctx.bezierCurveTo(x + w * .88, y - h * .05, x + w * 1.1, y + h * .55, x + w / 2, y + h);
+  } else if (tipo === "laco" && path && path.length) {
+    path.forEach((p, i) => i ? ctx.lineTo(p[0] * ctx.canvas.width, p[1] * ctx.canvas.height) : ctx.moveTo(p[0] * ctx.canvas.width, p[1] * ctx.canvas.height));
+    ctx.closePath();
+  } else ctx.rect(x, y, w, h);
+}
+
+const FONTES = {
+  Forte: "800 {s}px Arial Black, Arial",
+  Moderna: "600 {s}px Inter, Arial",
+  Condensada: "700 {s}px 'Arial Narrow', Arial",
+  Redonda: "700 {s}px 'Comic Sans MS', 'Segoe UI', Arial",
+  Elegante: "italic 600 {s}px Georgia, serif",
+  Serifada: "700 {s}px Georgia, serif",
+  Manuscrita: "600 {s}px 'Segoe Script', cursive",
+  Assinatura: "600 {s}px 'Brush Script MT', cursive",
+  Maquina: "700 {s}px 'Courier New', monospace",
+  Impacto: "900 {s}px Impact, Arial"
+};
+
+const TEXTURAS_TEXTO = {};
+function texturaTexto(nome) {
+  if (TEXTURAS_TEXTO[nome]) return TEXTURAS_TEXTO[nome];
+  const c = document.createElement("canvas"); c.width = c.height = 240;
+  const x = c.getContext("2d");
+  if (nome === "madeira") {
+    x.fillStyle = "#8a5a33"; x.fillRect(0, 0, 240, 240);
+    for (let i = 0; i < 26; i++) { x.strokeStyle = i % 2 ? "rgba(60,32,12,.55)" : "rgba(210,150,90,.5)"; x.lineWidth = 2 + i % 4; x.beginPath(); x.moveTo(0, i * 10); x.bezierCurveTo(70, i * 10 + 8, 160, i * 10 - 8, 240, i * 10 + 4); x.stroke(); }
+  } else if (nome === "glitter") {
+    x.fillStyle = "#7a1f5c"; x.fillRect(0, 0, 240, 240);
+    const coresG = ["#fff", "#ffd166", "#ff2e9a", "#00e5ff"];
+    for (let i = 0; i < 900; i++) { x.fillStyle = coresG[i % 4]; x.globalAlpha = .45 + (i % 5) / 9; x.fillRect((i * 73) % 240, (i * 131) % 240, 2.4, 2.4); }
+  } else if (nome === "marmore") {
+    x.fillStyle = "#eef1ee"; x.fillRect(0, 0, 240, 240);
+    for (let i = 0; i < 16; i++) { x.strokeStyle = "rgba(90,110,105,.45)"; x.lineWidth = 1 + i % 3; x.beginPath(); x.moveTo((i * 47) % 240, 0); x.bezierCurveTo(60 + i * 8, 80, 150 - i * 5, 160, (i * 89) % 240, 240); x.stroke(); }
+  } else {
+    const g = x.createLinearGradient(0, 0, 240, 240);
+    g.addColorStop(0, "#f4f4f4"); g.addColorStop(.35, "#8b9299"); g.addColorStop(.55, "#e8ecee"); g.addColorStop(.8, "#6d747b"); g.addColorStop(1, "#cfd6da");
+    x.fillStyle = g; x.fillRect(0, 0, 240, 240);
+  }
+  TEXTURAS_TEXTO[nome] = c; return c;
+}
+function preenchimentoTexto(ctx, camada, largura, altura) {
+  if (camada.preenchimento === "gradiente") {
+    const ang = (camada.anguloGradiente || 0) * Math.PI / 180;
+    const dx = Math.cos(ang) * largura / 2, dy = Math.sin(ang) * altura / 2;
+    const g = ctx.createLinearGradient(-dx, -dy, dx, dy);
+    g.addColorStop(0, camada.cor || "#ffffff"); g.addColorStop(1, camada.cor2 || "#35c878");
+    return g;
+  }
+  if (camada.preenchimento === "textura") {
+    if (camada.textura === "foto" && camada.texturaFoto && cacheImagens[camada.texturaFoto])
+      return ctx.createPattern(cacheImagens[camada.texturaFoto], "repeat");
+    return ctx.createPattern(texturaTexto(camada.textura || "madeira"), "repeat");
+  }
+  return camada.cor || "#ffffff";
+}
+function quebrarLinhasTexto(ctx, camada, larguraMax) {
+  const linhas = [];
+  String(camada.texto || " ").split("\n").forEach(paragrafo => {
+    let linha = "";
+    paragrafo.split(/\s+/).filter(Boolean).forEach(palavra => {
+      const teste = linha ? linha + " " + palavra : palavra;
+      if (ctx.measureText(teste).width + camada.espaco * 4 * teste.length <= larguraMax || !linha) linha = teste;
+      else { linhas.push(linha); linha = palavra; }
+    });
+    linhas.push(linha || " ");
+  });
+  return linhas;
+}
+function desenharTextoDireto(ctx, camada, w, h) {
+  const tamanho = camada.tamanho * w / 10;
+  ctx.save(); ctx.translate(camada.x * w, camada.y * h);
+  ctx.rotate((camada.giro || 0) * Math.PI / 180);
+  ctx.globalCompositeOperation = camada.mesclar && camada.mesclar !== "normal" ? camada.mesclar : "source-over";
+  ctx.font = (FONTES[camada.fonte] || FONTES.Forte).replace("{s}", tamanho);
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  const caixa = Math.max(.12, camada.caixaLargura || .8) * w;
+  const linhas = quebrarLinhasTexto(ctx, camada, caixa);
+  const alturaLinha = tamanho * (1 + (camada.espacoLinhas == null ? 12 : camada.espacoLinhas) / 100);
+  const alturaTotal = alturaLinha * linhas.length;
+  camada.w = caixa / w; camada.h = Math.max(.08, alturaTotal / h);
+  if (camada.destaque) {
+    ctx.fillStyle = camada.corDestaque || "rgba(13,92,64,0.88)";
+    const px = caixa / 2 + tamanho * .25, py = alturaTotal / 2 + tamanho * .22;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(-px, -py, px * 2, py * 2, tamanho * .22); else ctx.rect(-px, -py, px * 2, py * 2);
+    ctx.fill();
+  }
+  if (camada.sombra) {
+    const op = (camada.sombraOpacidade == null ? 60 : camada.sombraOpacidade) / 100;
+    const corS = camada.sombraCor || "#000000";
+    ctx.shadowColor = corS.length === 7 ? corS + Math.round(op * 255).toString(16).padStart(2, "0") : corS;
+    ctx.shadowBlur = (camada.sombraDesfoque || 0) * w / 500;
+    ctx.shadowOffsetX = (camada.sombraX || 0) * w / 500;
+    ctx.shadowOffsetY = (camada.sombraY || 0) * w / 500;
+  }
+  const preenchimento = preenchimentoTexto(ctx, camada, caixa, alturaTotal);
+  linhas.forEach((linha, indiceLinha) => {
+    const yLinha = -alturaTotal / 2 + alturaLinha * (indiceLinha + .5);
+    const largura = ctx.measureText(linha).width + (camada.espaco || 0) * w / 100 * Math.max(0, linha.length - 1);
+    const desloc = camada.alinhamento === "esquerda" ? -caixa / 2 + largura / 2 :
+      camada.alinhamento === "direita" ? caixa / 2 - largura / 2 : 0;
+    let x = -largura / 2 + desloc;
+    [...linha].forEach(letra => {
+      const lw = ctx.measureText(letra).width, centro = x + lw / 2;
+      const u = largura ? (centro - desloc) / (largura / 2) : 0;
+      const dobra = camada.curva ? -camada.curva / 100 * tamanho * .9 * Math.max(0, 1 - u * u) : 0;
+      const ang = camada.curva ? -camada.curva / 100 * u * .55 : 0;
+      ctx.save(); ctx.translate(centro, yLinha + dobra); ctx.rotate(ang);
+      if (camada.contorno > 0) {
+        ctx.strokeStyle = camada.corContorno || "#0b3d2e";
+        ctx.lineWidth = camada.contorno * w / 160; ctx.lineJoin = "round"; ctx.miterLimit = 2;
+        ctx.strokeText(letra, 0, 0);
+      }
+      ctx.fillStyle = preenchimento; ctx.fillText(letra, 0, 0);
+      ctx.restore();
+      x += lw + (camada.espaco || 0) * w / 100;
+    });
+  });
+  ctx.restore();
+}
+function desenharTexto(ctx, camada, w, h) {
+  if (!camada.borracha || !camada.borracha.length) return desenharTextoDireto(ctx, camada, w, h);
+  const fora = document.createElement("canvas"); fora.width = w; fora.height = h;
+  const fctx = fora.getContext("2d");
+  desenharTextoDireto(fctx, camada, w, h);
+  fctx.globalCompositeOperation = "destination-out";
+  camada.borracha.forEach(p => {
+    fctx.beginPath(); fctx.arc(p[0] * w, p[1] * h, (p[2] || 8) * w / 220, 0, Math.PI * 2); fctx.fill();
+  });
+  ctx.drawImage(fora, 0, 0);
+}
+function aplicarTexto(atual) {
+  desenharAgora();
+  const saida = document.createElement("canvas");
+  saida.width = doc.largura; saida.height = doc.altura;
+  const ctx = saida.getContext("2d", { willReadFrequently: true });
+  const camadasAntes = doc.camadas, selAntes = selecionada;
+  doc.camadas = [atual]; selecionada = null;
+  try { desenharDocumento(ctx, saida.width, saida.height); }
+  finally { doc.camadas = camadasAntes; selecionada = selAntes; }
+  const img = new Image();
+  img.onload = () => {
+    foto = img; ehVideo = false;
+    doc.camadas = doc.camadas.filter(c => c.id !== atual.id);
+    doc.recorte = { x: 0, y: 0, w: 1, h: 1 };
+    doc.ajustes = { ...AJUSTES_PADRAO, hsl: {} }; doc.pilha = []; doc.fotoSemFundo = null;
+    doc.quartos = 0; doc.endireitar = 0; doc.espelharH = false; doc.espelharV = false;
+    selecionada = null; cacheBaseChave = "";
+    registrar(); desenhar(); mostrarCategorias();
+    aviso("Texto aplicado e fundido na imagem.");
+  };
+  img.src = saida.toDataURL("image/png");
+}
+
+function desenharDocumento(ctx, w, h) {
+  desenharBase(ctx, w, h, true);
+  if (mostrandoOriginal) return;
+
+  doc.camadas.forEach(camada => {
+    if (ehVideo && videoEl) {
+      const t = videoEl.currentTime || 0;
+      const tIni = camada.tIni != null ? camada.tIni : 0;
+      const tFim = camada.tFim != null ? camada.tFim : videoTrim.duracao;
+      if (t < tIni || t > tFim) return;
+    }
+    ctx.save(); ctx.globalAlpha = camada.opacidade == null ? 1 : camada.opacidade;
+    if (camada.tipo === "apagar") {
+      caminhoForma(ctx, camada.forma, camada.x * w, camada.y * h, camada.w * w, camada.h * h, camada.path);
+      ctx.fillStyle = doc.fundo; ctx.fill();
+    } else if (camada.tipo === "copia") {
+      ctx.translate(camada.x * w, camada.y * h); ctx.rotate((camada.giro || 0) * Math.PI / 180);
+      ctx.translate(-camada.x * w, -camada.y * h);
+      caminhoForma(ctx, camada.forma, camada.x * w, camada.y * h, camada.w * w, camada.h * h, camada.path); ctx.clip();
+      ctx.drawImage(foto, camada.origem.x * foto.naturalWidth, camada.origem.y * foto.naturalHeight,
+        camada.origem.w * foto.naturalWidth, camada.origem.h * foto.naturalHeight,
+        camada.x * w, camada.y * h, camada.w * w, camada.h * h);
+    } else if (camada.tipo === "desenho" || camada.tipo === "borrar") {
+      if (camada.tipo === "borrar") {
+        ctx.beginPath();
+        camada.pontos.forEach(p => { ctx.moveTo(p[0] * w + camada.tamanho * w / 100, p[1] * h); ctx.arc(p[0] * w, p[1] * h, camada.tamanho * w / 100, 0, Math.PI * 2); });
+        ctx.clip(); ctx.filter = "blur(10px)"; ctx.drawImage(telaBaseTemporaria(w, h), 0, 0, w, h);
+      } else if (camada.pincel === "spray") {
+        ctx.fillStyle = camada.cor;
+        camada.pontos.forEach((p, indice) => {
+          for (let i = 0; i < 14; i++) {
+            const ang = (indice * 37 + i * 61) % 360 * Math.PI / 180;
+            const dist = ((indice * 13 + i * 29) % 100) / 100 * camada.tamanho * w / 160;
+            ctx.globalAlpha = .35;
+            ctx.beginPath(); ctx.arc(p[0] * w + Math.cos(ang) * dist, p[1] * h + Math.sin(ang) * dist, Math.max(1, w / 500), 0, Math.PI * 2); ctx.fill();
+          }
+        });
+      } else {
+        ctx.strokeStyle = camada.cor;
+        ctx.lineWidth = camada.tamanho * w / (camada.pincel === "marcador" ? 130 : 300);
+        if (camada.pincel === "neon") { ctx.shadowColor = camada.cor; ctx.shadowBlur = Math.min(24, camada.tamanho * w / 90); }
+        if (camada.pincel === "marcador") ctx.globalAlpha = .45;
+        ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath();
+        camada.pontos.forEach((p, i) => i ? ctx.lineTo(p[0] * w, p[1] * h) : ctx.moveTo(p[0] * w, p[1] * h));
+        ctx.stroke();
+      }
+    } else if (camada.tipo === "retoque") {
+      const r = (camada.tamanho || 10) * w / 140;
+      if (camada.modo === "apagar") {
+        ctx.strokeStyle = doc.fundo === "transparent" ? "#ffffff" : doc.fundo;
+        ctx.lineWidth = r * 1.4; ctx.lineCap = "round"; ctx.lineJoin = "round";
+        ctx.beginPath(); camada.pontos.forEach((p, i) => i ? ctx.lineTo(p[0] * w, p[1] * h) : ctx.moveTo(p[0] * w, p[1] * h));
+        ctx.stroke();
+      } else if (camada.modo === "consertar") {
+        ctx.beginPath();
+        camada.pontos.forEach(p => { ctx.moveTo(p[0] * w + r, p[1] * h); ctx.arc(p[0] * w, p[1] * h, r, 0, Math.PI * 2); });
+        ctx.clip(); ctx.filter = "blur(6px) brightness(1.04)";
+        ctx.drawImage(telaBaseTemporaria(w, h), 0, 0, w, h);
+      } else if (["pele", "falha", "fio", "reflexo", "objeto"].includes(camada.modo)) {
+        const base = telaBaseTemporaria(w, h);
+        const raio = camada.modo === "fio" ? r * .45 : camada.modo === "objeto" ? r * 1.7 : r;
+        ctx.beginPath();
+        camada.pontos.forEach(p => { ctx.moveTo(p[0] * w + raio, p[1] * h); ctx.arc(p[0] * w, p[1] * h, raio, 0, Math.PI * 2); });
+        ctx.clip();
+        if (camada.modo === "pele") {
+          ctx.globalAlpha = .58; ctx.filter = "blur(7px) brightness(1.03) saturate(.86)";
+          ctx.drawImage(base, 0, 0, w, h);
+        } else if (camada.modo === "falha" || camada.modo === "fio") {
+          ctx.filter = "blur(2px)";
+          ctx.drawImage(base, raio * 1.6, -raio * .8, w, h);
+        } else if (camada.modo === "reflexo") {
+          ctx.globalAlpha = .72; ctx.filter = "blur(5px) brightness(.82) saturate(.8)";
+          ctx.drawImage(base, 0, 0, w, h);
+          ctx.globalCompositeOperation = "multiply"; ctx.fillStyle = "rgba(70,70,70,.28)";
+          ctx.fillRect(0, 0, w, h);
+        } else {
+          ctx.filter = "blur(16px)";
+          ctx.drawImage(base, -w * .03, -h * .03, w * 1.06, h * 1.06);
+        }
+      } else if (camada.modo === "tom") {
+        ctx.globalCompositeOperation = "color";
+        ctx.fillStyle = camada.cor || "#35c878";
+        camada.pontos.forEach(p => {
+          ctx.beginPath(); ctx.arc(p[0] * w, p[1] * h, r, 0, Math.PI * 2); ctx.fill();
+        });
+      } else if (camada.modo === "expandir") {
+        const p = camada.pontos[camada.pontos.length - 1];
+        if (p) {
+          ctx.save(); ctx.beginPath(); ctx.arc(p[0] * w, p[1] * h, r * 1.6, 0, Math.PI * 2); ctx.clip();
+          const base = telaBaseTemporaria(w, h);
+          const esc = 1.25;
+          ctx.translate(p[0] * w, p[1] * h); ctx.scale(esc, esc); ctx.translate(-p[0] * w, -p[1] * h);
+          ctx.drawImage(base, 0, 0, w, h); ctx.restore();
+        }
+      } else if (camada.modo === "arrastar" && camada.pontos.length > 1) {
+        const ini = camada.pontos[0], fim = camada.pontos[camada.pontos.length - 1];
+        const dx = (fim[0] - ini[0]) * w * .35, dy = (fim[1] - ini[1]) * h * .35;
+        ctx.save(); ctx.beginPath(); ctx.arc(fim[0] * w, fim[1] * h, r * 1.5, 0, Math.PI * 2); ctx.clip();
+        ctx.drawImage(telaBaseTemporaria(w, h), dx, dy, w, h); ctx.restore();
+      }
+    } else if (camada.tipo === "figurinha") {
+      ctx.font = `${camada.tamanho * w / 8}px serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.translate(camada.x * w, camada.y * h); ctx.rotate((camada.giro || 0) * Math.PI / 180);
+      ctx.fillText(camada.emoji, 0, 0);
+    } else if (camada.tipo === "imagem") {
+      const img = obterImagem(camada.src, desenhar);
+      if (img) {
+        const iw = (camada.w || .45) * w * (camada.tamanho || 1);
+        const ih = iw * (img.naturalHeight / img.naturalWidth);
+        ctx.translate(camada.x * w, camada.y * h);
+        ctx.rotate((camada.giro || 0) * Math.PI / 180);
+        if (camada.circular) {
+          ctx.beginPath(); ctx.arc(0, 0, Math.min(iw, ih) / 2, 0, Math.PI * 2); ctx.clip();
+        }
+        ctx.drawImage(img, -iw / 2, -ih / 2, iw, ih);
+      }
+    } else if (camada.tipo === "texto") desenharTexto(ctx, camada, w, h);
+    ctx.restore();
+
+    if (selecionada === camada.id && ctx.canvas === tela) {
+      ctx.save(); ctx.strokeStyle = "#35c878"; ctx.setLineDash([6, 5]); ctx.lineWidth = 2;
+      const bw = (camada.w || .34) * w, bh = (camada.h || .16) * h;
+      const x0 = camada.x * w - bw / 2, y0 = camada.y * h - bh / 2;
+      ctx.strokeRect(x0, y0, bw, bh); ctx.setLineDash([]);
+      ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#0b3d2e";
+      [[x0, y0], [x0 + bw, y0], [x0, y0 + bh], [x0 + bw, y0 + bh], [camada.x * w, y0 - 26]].forEach(([hx, hy]) => {
+        ctx.beginPath(); ctx.arc(hx, hy, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      });
+      ctx.fillStyle = "#35c878";
+      ctx.fillRect(x0 - 4, camada.y * h - 18, 8, 36);
+      ctx.fillRect(x0 + bw - 4, camada.y * h - 18, 8, 36);
+      ctx.restore();
+    }
+  });
+}
+
+function ajustarArte() {
+  if (!doc) return;
+  const r = palco.getBoundingClientRect(), margem = 16;
+  const escala = Math.min((r.width - margem * 2) / doc.largura, (r.height - margem * 2) / doc.altura);
+  const w = Math.max(40, Math.floor(doc.largura * escala)), h = Math.max(40, Math.floor(doc.altura * escala));
+  if (arte.style.width !== w + "px") arte.style.width = w + "px";
+  if (arte.style.height !== h + "px") arte.style.height = h + "px";
+  const dpr = Math.min(1.75, window.devicePixelRatio || 1);
+  const cw = Math.round(w * dpr), ch = Math.round(h * dpr);
+  [tela, sobre].forEach(c => {
+    if (c.width !== cw) c.width = cw;
+    if (c.height !== ch) c.height = ch;
+  });
+  moldura.style.setProperty("--mw", moldura.offsetWidth + "px");
+}
+let desenhoAgendado = 0;
+const ctxTela = tela.getContext("2d", { willReadFrequently: true });
+function desenharAgora() {
+  if (desenhoAgendado) { cancelAnimationFrame(desenhoAgendado); desenhoAgendado = 0; }
+  if (!doc || !foto) return;
+  try {
+    ajustarArte(); desenharDocumento(ctxTela, tela.width, tela.height);
+  } catch (e) { aviso("Falha ao desenhar. Suas edições continuam guardadas."); }
+}
+function desenhar() {
+  if (!doc || !foto || desenhoAgendado) return;
+  desenhoAgendado = requestAnimationFrame(() => { desenhoAgendado = 0; desenharAgora(); });
+}
+tela.addEventListener("contextlost", e => e.preventDefault());
+tela.addEventListener("contextrestored", () => desenharAgora());
+window.addEventListener("error", () => { try { gesto = null; } catch (e) {} });
+window.addEventListener("resize", () => { if (!editor.hidden) desenhar(); });
+
+/* 5. BARRA INFERIOR E FERRAMENTAS */
+const ICONES = ["✂️", "🎚️", "✨", "🩹", "⬚", "T", "😀", "🖼️", "📑", "✏️", "💧", "🎨", "📚", "🎬", "🖥️"];
+function limparBarra(titulo) {
+  $("titulo-barra").innerHTML = ""; $("opcoes").innerHTML = "";
+  if (titulo) { const s = document.createElement("span"); s.textContent = titulo; $("titulo-barra").appendChild(s); }
+}
+function opcao(rotulo, icone, acao, ativa = false, desativada = false) {
+  const b = document.createElement("button");
+  b.className = "opcao" + (ativa ? " ativa" : ""); b.disabled = desativada;
+  b.innerHTML = `<b>${icone}</b><span>${rotulo}</span>`; b.onclick = acao;
+  $("opcoes").appendChild(b); return b;
+}
+function aba(rotulo, acao, ativa = false) {
+  const b = document.createElement("button");
+  b.className = "aba" + (ativa ? " ativa" : ""); b.textContent = rotulo; b.onclick = acao;
+  $("titulo-barra").appendChild(b); return b;
+}
+function slider(rotulo, min, max, valor, aoMudar, aoSoltar) {
+  const caixa = document.createElement("label"); caixa.className = "controle";
+  caixa.innerHTML = `<span>${rotulo}</span><input type="range" min="${min}" max="${max}" value="${valor}"><output>${valor}</output>`;
+  const entrada = caixa.querySelector("input"), saida = caixa.querySelector("output");
+  entrada.oninput = () => { saida.textContent = entrada.value; aoMudar(+entrada.value); desenhar(); };
+  entrada.onchange = () => { if (aoSoltar) aoSoltar(+entrada.value); };
+  $("opcoes").appendChild(caixa); return entrada;
+}
+function cores(lista, atual, aoEscolher) {
+  lista.forEach(cor => {
+    const b = document.createElement("button");
+    b.className = "cor" + (cor === atual ? " ativa" : "");
+    b.style.background = cor; b.onclick = () => aoEscolher(cor);
+    $("opcoes").appendChild(b);
+  });
+}
+
+let sessaoAntes = null;
+function iniciarSessao() { sessaoAntes = clonar(doc); }
+function cancelarSessao() { if (sessaoAntes) { doc = sessaoAntes; sessaoAntes = null; desenhar(); } }
+function confirmarSessao() { sessaoAntes = null; registrar(); desenhar(); }
+
+function mostrarCategorias() {
+  modo = "categorias"; categoriaAtual = null; moldura.style.display = "none";
+  sobre.getContext("2d").clearRect(0, 0, sobre.width, sobre.height);
+  limparBarra("Vértice 1.0");
+  T().categorias.forEach((nome, i) => opcao(nome, ICONES[i], () => abrirCategoria(i)));
+  $("voltar").onclick = () => {
+    if (modo === "categorias") return;
+    if (categoriaAtual === 0) molduraEstado = { x: .08, y: .08, w: .84, h: .84, proporcao: 0 };
+    cancelarSessao(); mostrarCategorias();
+  };
+  $("confirmar").onclick = () => {
+    if (modo === "categorias") return;
+    if (categoriaAtual === 0) aplicarCorte();
+    else { confirmarSessao(); mostrarCategorias(); }
+  };
+}
+function abrirCategoria(i) {
+  categoriaAtual = i; modo = "ferramenta"; estadoFerramenta = {};
+  [abrirCortar, abrirAjustar, abrirFiltros, abrirRetoque, abrirSelecao, abrirTexto, abrirFigurinhas, abrirFotoExtra, abrirModelos, abrirDesenhar, abrirBorrar, abrirFundo, abrirCamadas, abrirVideo, abrirSlides][i]();
+}
+
+/* Edição Completa de Slides */
+function abrirSlides() {
+  inicializarSlidesSePreciso();
+  limparBarra(`Slides (${indiceSlide + 1}/${slides.length}) · Transição: ${transicaoSlide}`);
+  opcao("Novo Slide", "+", () => adicionarSlide("vazio"), true);
+  opcao("Slide Título", "T", () => adicionarSlide("titulo"));
+  opcao("Encerrar", "★", () => adicionarSlide("encerramento"));
+  opcao("Duplicar", "⎘", duplicarSlideAtual);
+  opcao("Excluir", "🗑", excluirSlideAtual, false, slides.length <= 1);
+  ["corte", "dissolver", "deslizar"].forEach(tr =>
+    aba(`Trans. ${tr}`, () => {
+      transicaoSlide = tr;
+      if (slides[indiceSlide]) slides[indiceSlide].transicao = tr;
+      abrirSlides();
+    }, transicaoSlide === tr)
+  );
+  opcao("Slide 16:9", "▭", () => {
+    definirDimensoes(1920, 1080);
+    registrar(); desenhar(); aviso("Formato 16:9 aplicado ao slide.");
+  });
+  opcao("Exportar Todos", "⬇", exportarTodosSlides, true);
+}
+
+function exportarTodosSlides() {
+  sincronizarSlideAtual();
+  const selAntes = selecionada; selecionada = null;
+  slides.forEach((sl, idx) => {
+    const docBackup = doc;
+    doc = clonar(sl.doc);
+    const esc = Math.min(1, 1920 / Math.max(doc.largura, doc.altura));
+    const saida = document.createElement("canvas");
+    saida.width = Math.max(1, Math.round(doc.largura * esc)); saida.height = Math.max(1, Math.round(doc.altura * esc));
+    desenharDocumento(saida.getContext("2d"), saida.width, saida.height);
+    const dados = saida.toDataURL("image/png");
+    const nome = `vertice_slide_${idx + 1}_${Date.now()}.png`;
+    if (window.AndroidBridge && window.AndroidBridge.salvarImagem) window.AndroidBridge.salvarImagem(dados, nome);
+    else { const link = document.createElement("a"); link.href = dados; link.download = nome; link.click(); }
+    doc = docBackup;
+  });
+  selecionada = selAntes;
+  aviso(`${slides.length} slide(s) exportado(s)!`);
+}
+
+/* Cortar e girar */
+let molduraEstado = { x: .08, y: .08, w: .84, h: .84, proporcao: 0 };
+function abrirCortar() {
+  iniciarSessao();
+  limparBarra(`${T().categorias[0]} · ${doc.largura} × ${doc.altura}`);
+  [["Livre", 0], ["Original", doc.largura / doc.altura], ["1:1", 1], ["4:5", .8], ["3:4", .75], ["9:16", .5625], ["16:9", 1.777]]
+    .forEach(([nome, p]) => aba(nome, () => { molduraEstado.proporcao = p; aplicarProporcaoMoldura(); }, molduraEstado.proporcao === p));
+  opcao("Aplicar corte", "✓", aplicarCorte, true);
+  opcao("Girar ↶", "↶", () => girar(-1));
+  opcao("Girar ↷", "↷", () => girar(1));
+  opcao("Esp. H", "⇆", () => { doc.espelharH = !doc.espelharH; desenhar(); });
+  opcao("Esp. V", "⇅", () => { doc.espelharV = !doc.espelharV; desenhar(); });
+  slider("Endir.", -45, 45, doc.endireitar, v => doc.endireitar = v);
+  mostrarMoldura();
+}
+function girar(sentido) {
+  doc.quartos = (doc.quartos + sentido + 4) % 4;
+  definirDimensoes(doc.altura, doc.largura);
+  desenhar();
+  const s = sessaoAntes; abrirCortar(); sessaoAntes = s;
+}
+function aplicarProporcaoMoldura() {
+  const p = molduraEstado.proporcao;
+  if (p) {
+    const propArte = doc.largura / doc.altura;
+    let w = .84, h = w * propArte / p;
+    if (h > .84) { h = .84; w = h * p / propArte; }
+    molduraEstado.w = w; molduraEstado.h = h;
+    molduraEstado.x = (1 - w) / 2; molduraEstado.y = (1 - h) / 2;
+  }
+  mostrarMoldura();
+  const s = sessaoAntes; abrirCortar(); sessaoAntes = s;
+}
+function mostrarMoldura() {
+  moldura.style.display = "block";
+  moldura.style.left = molduraEstado.x * 100 + "%";
+  moldura.style.top = molduraEstado.y * 100 + "%";
+  moldura.style.width = molduraEstado.w * 100 + "%";
+  moldura.style.height = molduraEstado.h * 100 + "%";
+  if (!moldura.children.length) {
+    moldura.innerHTML = ["0,0", "1,0", "0,1", "1,1"].map(par => {
+      const [x, y] = par.split(",");
+      return `<span class="alca" style="left:${x * 100}%;top:${y * 100}%"><i></i></span>`;
+    }).join("");
+  }
+  moldura.style.setProperty("--mw", (arte.clientWidth * molduraEstado.w) + "px");
+}
+function aplicarCorte() {
+  const r = doc.recorte;
+  doc.recorte = { x: r.x + molduraEstado.x * r.w, y: r.y + molduraEstado.y * r.h, w: molduraEstado.w * r.w, h: molduraEstado.h * r.h };
+  definirDimensoes(doc.largura * molduraEstado.w, doc.altura * molduraEstado.h);
+  molduraEstado = { x: .08, y: .08, w: .84, h: .84, proporcao: 0 };
+  confirmarSessao(); mostrarCategorias();
+}
+
+/* Ajustar */
+function abrirAjustar(abaAtual = "luz", corHsl = "vermelho") {
+  limparBarra(T().categorias[1]);
+  doc.ajustes.hsl = doc.ajustes.hsl || {};
+  doc.ajustes.grading = { ...AJUSTES_PADRAO.grading, ...(doc.ajustes.grading || {}) };
+  doc.processVersion = doc.processVersion || 1;
+  [["luz", "Luz"], ["cor", "Cor"], ["curvas", "Curvas"], ["hsl", "HSL"], ["lente", "Lente"], ["detalhe", "Detalhe"]]
+    .forEach(([id, nome]) => aba(nome, () => abrirAjustar(id, corHsl), abaAtual === id));
+  const grupo = lista => lista.forEach(([nome, chave, min, max]) =>
+    slider(nome, min, max, doc.ajustes[chave] || 0, v => doc.ajustes[chave] = v, () => registrar()));
+  if (abaAtual === "luz") {
+    grupo([["Exposição", "exposicao", -100, 100], ["Contraste", "contraste", -100, 100],
+      ["Altas luzes", "altas", -100, 100], ["Sombras", "sombras", -100, 100],
+      ["Brancos", "brancos", -100, 100], ["Pretos", "pretos", -100, 100],
+      ["Brilho", "brilho", -100, 100], ["Saturação", "saturacao", -100, 100],
+      ["Temp.", "temperatura", -100, 100], ["Vinheta", "vinheta", 0, 100], ["Grão", "grao", 0, 100]]);
+    opcao("Zerar luz", "↺", () => {
+      ["exposicao","contraste","altas","sombras","brancos","pretos","brilho","saturacao","temperatura","vinheta","grao"].forEach(k => doc.ajustes[k] = 0);
+      registrar(); desenhar(); abrirAjustar("luz", corHsl);
+    });
+  } else if (abaAtual === "cor") {
+    grupo([["Temperatura", "temperatura", -100, 100], ["Matiz", "tint", -100, 100],
+      ["Vibração", "vibrance", -100, 100], ["Saturação", "saturacao", -100, 100]]);
+    const regiao = estadoFerramenta.gradingRegiao || "sombras";
+    [["sombras", "Gradação sombras"], ["meios", "Gradação meios"], ["altas", "Gradação altas"], ["global", "Gradação global"]]
+      .forEach(([id, nome]) => opcao(nome, "◐", () => { estadoFerramenta.gradingRegiao = id; abrirAjustar("cor", corHsl); }, regiao === id));
+    const roda = doc.ajustes.grading[regiao];
+    slider("Gradação matiz", 0, 360, roda.matiz || 0, v => roda.matiz = v, () => registrar());
+    slider("Gradação saturação", 0, 100, roda.sat || 0, v => roda.sat = v, () => registrar());
+    slider("Equilíbrio", -100, 100, doc.ajustes.grading.equilibrio || 0,
+      v => doc.ajustes.grading.equilibrio = v, () => registrar());
+  } else if (abaAtual === "curvas") {
+    [["Linear", 0, 0, 0], ["S suave", -14, 0, 14], ["S forte", -30, 0, 30], ["Desbotado", 26, 4, -18], ["Claro", 12, 18, 6]]
+      .forEach(([nome, s, m, al]) => opcao(nome, "⌒", () => {
+        doc.ajustes.curvaSombras = s; doc.ajustes.curvaMeios = m; doc.ajustes.curvaAltas = al;
+        registrar(); desenhar(); abrirAjustar("curvas", corHsl);
+      }));
+    grupo([["Curva sombras", "curvaSombras", -80, 80], ["Curva meios", "curvaMeios", -80, 80], ["Curva altas", "curvaAltas", -80, 80]]);
+  } else if (abaAtual === "hsl") {
+    [["vermelho", "Vermelho", "#e33"], ["laranja", "Laranja", "#f80"], ["amarelo", "Amarelo", "#fd0"],
+     ["verde", "Verde", "#2c5"], ["ciano", "Ciano", "#0cc"], ["azul", "Azul", "#28c"],
+     ["roxo", "Roxo", "#83c"], ["magenta", "Magenta", "#e3c"]]
+      .forEach(([id, nome, cor]) => opcao(nome, "●", () => abrirAjustar("hsl", id), corHsl === id));
+    doc.ajustes.hsl[corHsl] = doc.ajustes.hsl[corHsl] || { matiz: 0, sat: 0, luz: 0 };
+    const ajuste = doc.ajustes.hsl[corHsl];
+    [["Matiz", "matiz"], ["Saturação", "sat"], ["Luminância", "luz"]].forEach(([nome, chave]) =>
+      slider(nome, -100, 100, ajuste[chave] || 0, v => ajuste[chave] = v, () => registrar()));
+  } else if (abaAtual === "lente") {
+    grupo([["Perspectiva V", "perspV", -60, 60], ["Perspectiva H", "perspH", -60, 60],
+      ["Correção vinheta", "lente", -100, 100], ["Desfoque", "desfoque", 0, 100]]);
+    opcao("Endireitar", "⤢", () => abrirCategoria(0));
+    opcao("Zerar lente", "↺", () => {
+      doc.ajustes.perspH = 0; doc.ajustes.perspV = 0; doc.ajustes.lente = 0;
+      registrar(); desenhar(); abrirAjustar("lente", corHsl);
+    });
+  } else {
+    grupo([["Textura", "textura", -100, 100], ["Clareza", "clareza", -100, 100], ["Remover névoa", "dehaze", -100, 100], ["Nitidez", "nitidez", 0, 100], ["Reduzir ruído", "ruido", 0, 100]]);
+    opcao("Melhorar rápido", "✦", () => {
+      doc.ajustes.exposicao = Math.min(35, (doc.ajustes.exposicao || 0) + 12);
+      doc.ajustes.contraste = Math.min(40, (doc.ajustes.contraste || 0) + 14);
+      doc.ajustes.sombras = Math.min(45, (doc.ajustes.sombras || 0) + 18);
+      doc.ajustes.nitidez = Math.max(doc.ajustes.nitidez || 0, 45);
+      doc.ajustes.ruido = Math.max(doc.ajustes.ruido || 0, 25);
+      registrar(); desenhar(); aviso("Melhoria rápida aplicada. Original intacto.");
+      abrirAjustar("detalhe", corHsl);
+    }, true);
+    [2, 3].forEach(fator => opcao(`Upscale ${fator}x`, "⤴", () => {
+      const maximo = 4096, escala = Math.min(fator, maximo / Math.max(doc.largura, doc.altura));
+      if (escala <= 1.05) return aviso("Já está no tamanho máximo de saída.");
+      definirDimensoes(doc.largura * escala, doc.altura * escala);
+      doc.ajustes.nitidez = Math.max(doc.ajustes.nitidez || 0, 40);
+      registrar(); desenhar(); aviso(`Upscale para ${doc.largura} × ${doc.altura}.`);
+      abrirAjustar("detalhe", corHsl);
+    }));
+    [["Post 1:1", 1080, 1080], ["Post 4:5", 1080, 1350], ["Story 9:16", 1080, 1920]].forEach(([nome, lw, lh]) =>
+      opcao(nome, "▭", () => {
+        definirDimensoes(lw, lh);
+        doc.ajustes.nitidez = Math.max(doc.ajustes.nitidez || 0, 35);
+        registrar(); desenhar(); aviso(`Saída ${lw} × ${lh} para postagem.`);
+        abrirAjustar("detalhe", corHsl);
+      }));
+  }
+}
+
+/* Filtros empilháveis */
+function abrirFiltros(abaAtual = "cor", candidato = null) {
+  limparBarra();
+  [["cor", "Cor"], ["reflexo", "Reflexo"], ["papel", "Papel"], ["presets", "Presets"], ["comunidade", "Comunidade"], ["lote", "Lote"], ["pilha", `Pilha (${doc.pilha.length})`]]
+    .forEach(([id, nome]) => aba(nome, () => abrirFiltros(id), abaAtual === id));
+  if (abaAtual === "presets" || abaAtual === "comunidade" || abaAtual === "lote") return abrirPresets(abaAtual);
+  if (abaAtual === "pilha") {
+    if (!doc.pilha.length) return opcao("Vazia", "—", () => {}, false, true);
+    doc.pilha.forEach((f, i) => opcao(`${i + 1}. ${f.nome}`, "★", () => editarFiltro(i)));
+    return;
+  }
+  const nomes = abaAtual === "cor" ? Object.keys(FILTROS_COR) : abaAtual === "reflexo" ? REFLEXOS : PAPEIS;
+  nomes.forEach(nome => opcao(nome, "✦", () => {
+    const previo = { nome, tipo: abaAtual, intensidade: abaAtual === "cor" ? 85 : 70 };
+    doc.pilha.push(previo);
+    try { desenharAgora(); } finally { doc.pilha.pop(); }
+    abrirFiltros(abaAtual, previo);
+  }, candidato && candidato.nome === nome));
+  if (candidato) {
+    slider("Intens.", 0, 100, candidato.intensidade, v => {
+      candidato.intensidade = v;
+      doc.pilha.push(candidato);
+      try { desenharAgora(); } finally { doc.pilha.pop(); }
+    });
+    opcao("Aplicar", "✓", () => {
+      if (doc.pilha.length >= 8) return aviso("Pilha cheia (máx. 8).");
+      doc.pilha.push(clonar(candidato)); registrar(); desenhar(); abrirFiltros(abaAtual);
+    }, true);
+  }
+}
+
+
+const PRESETS_COMUNIDADE = [
+  { nome: "Pele Natural", autor: "comunidade", ajustes: { exposicao: 8, sombras: 22, altas: -18, saturacao: -6, temperatura: 8 }, pilha: [{ nome: "Suave", tipo: "cor", intensidade: 45 }] },
+  { nome: "Viagem Viva", autor: "comunidade", ajustes: { exposicao: 10, contraste: 18, saturacao: 24, curvaSombras: -12, curvaAltas: 12 }, pilha: [{ nome: "Vivo", tipo: "cor", intensidade: 60 }] },
+  { nome: "Filme 35mm", autor: "comunidade", ajustes: { contraste: 10, saturacao: -14, grao: 35, curvaSombras: 20, curvaAltas: -14 }, pilha: [{ nome: "Filme", tipo: "cor", intensidade: 70 }] },
+  { nome: "Noite Neon", autor: "comunidade", ajustes: { exposicao: 6, contraste: 24, sombras: -16, saturacao: 18 }, pilha: [{ nome: "Ciberpunk", tipo: "cor", intensidade: 65 }] },
+  { nome: "Produto Limpo", autor: "comunidade", ajustes: { exposicao: 14, altas: -10, sombras: 16, saturacao: 6, nitidez: 35 }, pilha: [{ nome: "Natural", tipo: "cor", intensidade: 55 }] },
+  { nome: "P&B Forte", autor: "comunidade", ajustes: { contraste: 30, curvaSombras: -24, curvaAltas: 22, grao: 18 }, pilha: [{ nome: "P&B", tipo: "cor", intensidade: 90 }] }
+];
+const GRUPOS_PRESET = {
+  luz: ["exposicao", "contraste", "altas", "sombras", "brancos", "pretos", "brilho", "temperatura", "tint"],
+  cor: ["vibrance", "saturacao", "grading"],
+  curvas: ["curvaSombras", "curvaMeios", "curvaAltas"],
+  hsl: ["hsl"],
+  detalhe: ["textura", "clareza", "dehaze", "nitidez", "ruido", "vinheta", "grao"]
+};
+function estiloAtual(nome) {
+  const grupos = estadoFerramenta.gruposPreset || Object.keys(GRUPOS_PRESET).concat("efeitos");
+  const ajustes = {};
+  grupos.forEach(grupo => (GRUPOS_PRESET[grupo] || []).forEach(chave => ajustes[chave] = clonar(doc.ajustes[chave])));
+  return { nome, processVersion: 1, grupos, ajustes,
+           pilha: grupos.includes("efeitos") ? clonar(doc.pilha) : undefined };
+}
+function aplicarPreset(preset, intensidade = estadoFerramenta.intensidadePreset == null ? 100 : estadoFerramenta.intensidadePreset) {
+  if ((preset.processVersion || 1) > 1) return aviso("Preset de versão mais nova que o app.");
+  garantirAjustes();
+  const fator = intensidade / 100, alvo = preset.ajustes || {};
+  Object.entries(alvo).forEach(([chave, valor]) => {
+    if (typeof valor === "number") {
+      const atual = doc.ajustes[chave] || 0;
+      doc.ajustes[chave] = atual + (valor - atual) * fator;
+    } else if (chave === "hsl" || chave === "grading") {
+      doc.ajustes[chave] = clonar(valor);
+    }
+  });
+  if (preset.pilha) doc.pilha = clonar(preset.pilha);
+  registrar(); desenhar(); aviso(`Preset ${preset.nome} aplicado em ${intensidade}%.`);
+}
+function meusPresets() {
+  try { return JSON.parse(localStorage.getItem("vertice-presets") || "[]"); } catch (e) { return []; }
+}
+function abrirPresets(abaAtual) {
+  estadoFerramenta.intensidadePreset = estadoFerramenta.intensidadePreset == null ? 100 : estadoFerramenta.intensidadePreset;
+  slider("Intensidade preset", 0, 200, estadoFerramenta.intensidadePreset,
+    v => estadoFerramenta.intensidadePreset = v);
+  if (abaAtual === "comunidade") {
+    PRESETS_COMUNIDADE.forEach(preset => opcao(`${preset.nome}`, "★", () => aplicarPreset(preset)));
+    return;
+  }
+  if (abaAtual === "lote") {
+    opcao("Aplicar estilo em várias", "▦", () => $("input-lote").click(), true);
+    opcao("Salvar estilo atual", "＋", () => {
+      const lista = meusPresets();
+      lista.push(estiloAtual(`Meu estilo ${lista.length + 1}`));
+      localStorage.setItem("vertice-presets", JSON.stringify(lista));
+      aviso("Estilo salvo para reaplicar e usar no lote.");
+    });
+    return;
+  }
+  estadoFerramenta.gruposPreset = estadoFerramenta.gruposPreset || ["luz", "cor", "curvas", "hsl", "detalhe", "efeitos"];
+  [["luz", "Grupo Luz"], ["cor", "Grupo Cor"], ["curvas", "Grupo Curvas"], ["hsl", "Grupo HSL"],
+   ["detalhe", "Grupo Detalhe"], ["efeitos", "Grupo Efeitos"]]
+    .forEach(([id, nome]) => opcao(nome, "▦", () => {
+      const lista = estadoFerramenta.gruposPreset;
+      estadoFerramenta.gruposPreset = lista.includes(id) ? lista.filter(g => g !== id) : lista.concat(id);
+      abrirFiltros("presets");
+    }, estadoFerramenta.gruposPreset.includes(id)));
+  opcao("Salvar estilo atual", "＋", () => {
+    const lista = meusPresets();
+    lista.push(estiloAtual(`Meu estilo ${lista.length + 1}`));
+    localStorage.setItem("vertice-presets", JSON.stringify(lista));
+    aviso("Preset salvo só com os grupos marcados."); abrirFiltros("presets");
+  }, true);
+  meusPresets().forEach((preset, i) => {
+    opcao(preset.nome, "★", () => aplicarPreset(preset));
+    opcao(`Excluir ${i + 1}`, "🗑", () => {
+      const lista = meusPresets(); lista.splice(i, 1);
+      localStorage.setItem("vertice-presets", JSON.stringify(lista));
+      abrirFiltros("presets");
+    });
+  });
+}
+async function aplicarEstiloEmLote(arquivos) {
+  if (!arquivos.length) return;
+  const estilo = estiloAtual("lote"), docAntes = doc, fotoAntes = foto, selAntes = selecionada;
+  aviso(`Aplicando estilo em ${arquivos.length} foto(s)...`);
+  for (let i = 0; i < arquivos.length; i++) {
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const imagem = new Image();
+        imagem.onerror = reject;
+        imagem.src = URL.createObjectURL(arquivos[i]);
+        imagem.onload = () => { URL.revokeObjectURL(imagem.src); resolve(imagem); };
+      });
+      foto = img;
+      const escala = Math.min(1, 4096 / Math.max(img.naturalWidth, img.naturalHeight));
+      doc = estadoInicial(Math.round(img.naturalWidth * escala), Math.round(img.naturalHeight * escala));
+      doc.ajustes = { ...doc.ajustes, ...clonar(estilo.ajustes) };
+      doc.pilha = clonar(estilo.pilha);
+      selecionada = null;
+      const saida = document.createElement("canvas");
+      saida.width = doc.largura; saida.height = doc.altura;
+      desenharDocumento(saida.getContext("2d"), saida.width, saida.height);
+      const link = document.createElement("a");
+      link.href = saida.toDataURL("image/png");
+      link.download = `vertice_lote_${i + 1}.png`; link.click();
+      await new Promise(r => setTimeout(r, 350));
+    } catch (e) {}
+  }
+  doc = docAntes; foto = fotoAntes; selecionada = selAntes;
+  desenhar(); aviso("Lote pronto. Estilo reaplicado nas fotos.");
+}
+
+/* Retoque */
+function abrirRetoque() {
+  limparBarra("Retoque");
+  estadoFerramenta.retoqueModo = estadoFerramenta.retoqueModo || "pele";
+  estadoFerramenta.tamanho = estadoFerramenta.tamanho || 12;
+  estadoFerramenta.cor = estadoFerramenta.cor || "#35c878";
+  [["Pele", "pele", "◎"], ["Falha", "falha", "🩹"], ["Fio solto", "fio", "〰"], ["Reflexo", "reflexo", "◐"], ["Objeto", "objeto", "▦"], ["Apagar", "apagar", "⌫"], ["Consertar", "consertar", "✦"], ["Arrastar", "arrastar", "⇄"], ["Expandir", "expandir", "⊕"], ["Mudar Tom", "tom", "◑"]]
+    .forEach(([nome, modoR, ico]) => opcao(nome, ico, () => { estadoFerramenta.retoqueModo = modoR; abrirRetoque(); }, estadoFerramenta.retoqueModo === modoR));
+  slider("Pincel", 4, 30, estadoFerramenta.tamanho, v => estadoFerramenta.tamanho = v);
+  if (estadoFerramenta.retoqueModo === "tom") {
+    cores(["#35c878", "#ff2e9a", "#00c2ff", "#ffd166", "#ff6b35", "#9b5de5"], estadoFerramenta.cor, cor => { estadoFerramenta.cor = cor; abrirRetoque(); });
+  }
+}
+
+/* Modelos prontos editáveis (Cartas, Cartazes e Propagandas) */
+function abrirModelos() {
+  limparBarra("Modelos Editáveis");
+  opcao("Cartaz Show", "🎤", () => {
+    doc.camadas.push(
+      { ...camadaTextoPadrao("LIVE NIGHT"), y: .18, tamanho: 1.5, fonte: "Impacto", cor: "#ffd166", destaque: true, corDestaque: "rgba(0,0,0,0.75)" },
+      { ...camadaTextoPadrao("22 DE ABRIL · 21H"), y: .84, tamanho: .75, fonte: "Condensada", cor: "#ffffff", destaque: true, corDestaque: "rgba(13,92,64,0.9)" }
+    );
+    registrar(); desenhar(); aviso("Modelo Cartaz aplicado! Toque no texto para editar.");
+  });
+  opcao("Promoção", "🏷️", () => {
+    doc.camadas.push(
+      { ...camadaTextoPadrao("SUPER OFERTA"), y: .20, tamanho: 1.2, fonte: "Forte", cor: "#ffffff", destaque: true, corDestaque: "rgba(220,38,38,0.92)" },
+      { ...camadaTextoPadrao("50% OFF"), y: .52, tamanho: 2.0, fonte: "Impacto", cor: "#ffd166", contorno: 6, corContorno: "#111111" },
+      { ...camadaTextoPadrao("APROVEITE HOJE"), y: .82, tamanho: .7, fonte: "Moderna", cor: "#111111", destaque: true, corDestaque: "rgba(255,255,255,0.9)" }
+    );
+    registrar(); desenhar(); aviso("Modelo Promoção aplicado!");
+  });
+  opcao("Carta / Convite", "💌", () => {
+    doc.camadas.push(
+      { ...camadaTextoPadrao("Você está convidado"), y: .24, tamanho: 1.1, fonte: "Assinatura", cor: "#ffffff", sombra: true },
+      { ...camadaTextoPadrao("Uma noite especial"), y: .76, tamanho: .75, fonte: "Elegante", cor: "#f2e3c6", destaque: true, corDestaque: "rgba(25,25,25,0.7)" }
+    );
+    registrar(); desenhar(); aviso("Modelo Convite aplicado!");
+  });
+  opcao("Capa Revista", "📰", () => {
+    doc.camadas.push(
+      { ...camadaTextoPadrao("VÉRTICE"), y: .16, tamanho: 2.1, fonte: "Serifada", cor: "#ffffff", espaco: 4, sombra: true },
+      { ...camadaTextoPadrao("EDIÇÃO ESPECIAL 2026"), y: .86, tamanho: .6, fonte: "Condensada", cor: "#35c878", destaque: true, corDestaque: "rgba(0,0,0,0.8)" }
+    );
+    registrar(); desenhar(); aviso("Modelo Revista aplicado!");
+  });
+}
+
+/* Aba Vídeo: Recorte (Trim), Áudio e Exportar GIF/Vídeo */
+function abrirVideo() {
+  if (!ehVideo || !videoEl) {
+    limparBarra("Clipe rápido");
+    opcao("Carregar Vídeo", "🎬", () => { $("input-video").value = ""; $("input-video").click(); }, true);
+    return;
+  }
+  limparBarra(`Clipe rápido · ${duracaoFinalVideo().toFixed(1)}s`);
+  slider("Início (s)", 0, Math.floor(videoTrim.duracao * 10), Math.round(videoTrim.inicio * 10), v => {
+    videoTrim.inicio = Math.min(v / 10, videoTrim.fim - 0.5);
+    videoEl.currentTime = videoTrim.inicio; atualizarTempoTL(); desenhar();
+  });
+  slider("Fim (s)", 5, Math.ceil(videoTrim.duracao * 10), Math.round(videoTrim.fim * 10), v => {
+    videoTrim.fim = Math.max(v / 10, videoTrim.inicio + 0.5);
+  });
+  opcao(videoTrim.mutado ? "Com Som" : "Mutar Vídeo", videoTrim.mutado ? "🔊" : "🔇", () => {
+    videoTrim.mutado = !videoTrim.mutado;
+    videoEl.muted = videoTrim.mutado;
+    aviso(videoTrim.mutado ? "Áudio original removido" : "Áudio original ativado");
+    abrirVideo();
+  }, videoTrim.mutado);
+  opcao("Add Áudio", "🎵", () => {
+    const inp = $("input-audio"); inp.value = "";
+    inp.onchange = e => {
+      const arq = e.target.files && e.target.files[0];
+      if (!arq) return;
+      if (audioEl) audioEl.pause();
+      audioEl = new Audio(URL.createObjectURL(arq));
+      audioEl.loop = true;
+      aviso("Música adicionada!");
+      abrirVideo();
+    };
+    inp.click();
+  }, !!audioEl);
+  opcao("Dividir trecho", "✂", () => { dividirTrecho(); abrirVideo(); });
+  opcao("Excluir trecho", "🗑", () => { excluirTrecho(); abrirVideo(); });
+  opcao("Exportar clipe", "🎞️", exportarGIF, true);
+}
+
+function exportarGIF() {
+  if (!ehVideo || !videoEl) return;
+  aviso("Gravando trecho...");
+  try {
+    const stream = tela.captureStream(24);
+    const rec = new MediaRecorder(stream, { mimeType: "video/webm" });
+    const pedacos = [];
+    rec.ondataavailable = e => { if (e.data.size) pedacos.push(e.data); };
+    rec.onstop = () => {
+      const blob = new Blob(pedacos, { type: "video/webm" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a"); a.href = url; a.download = `vertice_clip_${Date.now()}.webm`; a.click();
+      aviso("Clipe salvo!");
+    };
+    videoEl.currentTime = garantirTrechos()[0].inicio;
+    videoEl.play();
+    rec.start();
+    loopVideo();
+    const durMs = Math.max(1000, Math.min(30000, duracaoFinalVideo() * 1000));
+    setTimeout(() => { if (rec.state === "recording") rec.stop(); videoEl.pause(); }, durMs);
+  } catch (e) {
+    aviso("Exportação de vídeo não suportada neste WebView.");
+  }
+}
+function editarFiltro(i) {
+  garantirAjustes();
+  const f = doc.pilha[i];
+  if (!f) return abrirFiltros("pilha");
+  limparBarra(`Pilha ${i + 1}: ${f.nome}`);
+  slider("Intens.", 0, 100, f.intensidade, v => f.intensidade = v, () => registrar());
+  opcao("Antes", "←", () => { if (i > 0) { [doc.pilha[i - 1], doc.pilha[i]] = [doc.pilha[i], doc.pilha[i - 1]]; registrar(); desenhar(); editarFiltro(i - 1); } });
+  opcao("Depois", "→", () => { if (i < doc.pilha.length - 1) { [doc.pilha[i + 1], doc.pilha[i]] = [doc.pilha[i], doc.pilha[i + 1]]; registrar(); desenhar(); editarFiltro(i + 1); } });
+  opcao("Apagar", "🗑", () => { doc.pilha.splice(i, 1); registrar(); desenhar(); abrirFiltros("pilha"); });
+}
+
+/* Seleção */
+let selecao = null;
+function abrirSelecao() {
+  limparBarra(T().categorias[4]);
+  estadoFerramenta.forma = estadoFerramenta.forma || "laco";
+  [["Laço", "laco", "〰"], ["Retâng.", "retangulo", "▭"], ["Elipse", "elipse", "◯"], ["Estrela", "estrela", "★"], ["Coração", "coracao", "♥"]]
+    .forEach(([nome, forma, ico]) => opcao(nome, ico, () => { estadoFerramenta.forma = forma; abrirSelecao(); }, estadoFerramenta.forma === forma));
+  opcao("Copiar", "⎘", copiarSelecao, false, !selecao);
+  opcao("Colar", "📋", colarSelecao, false, !areaTransferencia);
+  opcao("Guardar Fig.", "⭐", guardarRecorteComoFigurinha, false, !selecao);
+  opcao("Apagar", "⌫", () => {
+    if (!selecao) return;
+    doc.camadas.push({ id: Date.now(), tipo: "apagar", forma: selecao.forma, path: selecao.path, x: selecao.x, y: selecao.y, w: selecao.w, h: selecao.h });
+    registrar(); desenhar();
+  }, false, !selecao);
+}
+function guardarRecorteComoFigurinha() {
+  if (!selecao) return;
+  const s = selecao;
+  const c = document.createElement("canvas");
+  const w = Math.max(64, Math.round(s.w * foto.naturalWidth)), h = Math.max(64, Math.round(s.h * foto.naturalHeight));
+  const esc = Math.min(1, 360 / Math.max(w, h));
+  c.width = Math.round(w * esc); c.height = Math.round(h * esc);
+  const ctx = c.getContext("2d");
+  const pathLocal = s.path ? s.path.map(p => [(p[0] - s.x) / s.w, (p[1] - s.y) / s.h]) : null;
+  caminhoForma(ctx, s.forma, 0, 0, c.width, c.height, pathLocal);
+  ctx.clip();
+  ctx.drawImage(foto, s.x * foto.naturalWidth, s.y * foto.naturalHeight, s.w * foto.naturalWidth, s.h * foto.naturalHeight, 0, 0, c.width, c.height);
+  salvarFigurinhaLocal(c.toDataURL("image/png"));
+}
+function copiarSelecao() { if (!selecao) return; areaTransferencia = clonar(selecao); aviso(T().copiado); abrirSelecao(); }
+function colarSelecao() {
+  if (!areaTransferencia) return; const s = areaTransferencia;
+  const camada = { id: Date.now(), tipo: "copia", forma: s.forma, path: s.path, origem: { x: s.x, y: s.y, w: s.w, h: s.h }, x: Math.min(.92, s.x + .04), y: Math.min(.92, s.y + .04), w: s.w, h: s.h, giro: 0, opacidade: 1 };
+  doc.camadas.push(camada); selecionada = camada.id; registrar(); desenhar(); abrirCamadaSelecionada(camada);
+}
+
+/* Texto */
+function camadaTextoPadrao(texto) {
+  return { id: Date.now(), tipo: "texto", texto, x: .5, y: .5, tamanho: 1, fonte: "Forte", cor: "#ffffff",
+    preenchimento: "solida", cor2: "#35c878", anguloGradiente: 90, textura: "madeira", texturaFoto: null,
+    contorno: 0, corContorno: "#0b3d2e", borda: 0, corBorda: "#ffffff", espaco: 0, espacoLinhas: 12,
+    alinhamento: "centro", caixaLargura: .8, curva: 0, sombra: true, sombraCor: "#000000",
+    sombraDesfoque: 8, sombraOpacidade: 60, sombraX: 0, sombraY: 4, opacidade: 1, mesclar: "normal",
+    destaque: false, corDestaque: "rgba(13,92,64,0.88)", giro: 0, w: .6, h: .16, borracha: [] };
+}
+function abrirTexto(abaAtual = "estilo") {
+  limparBarra(T().categorias[5]);
+  const entrada = document.createElement("input");
+  entrada.className = "campo"; entrada.type = "text"; entrada.placeholder = "Escreva aqui...";
+  const atual = doc.camadas.find(c => c.id === selecionada && c.tipo === "texto");
+  if (atual) {
+    entrada.value = atual.texto;
+    entrada.oninput = () => { atual.texto = entrada.value || " "; desenhar(); };
+    entrada.onchange = () => { atual.texto = entrada.value.trim() || "Texto"; registrar(); desenhar(); };
+  }
+  $("opcoes").appendChild(entrada);
+  opcao(atual ? "Atualizar" : "Adicionar", "T", () => {
+    const val = entrada.value.trim();
+    if (!val) { aviso("Digite um texto primeiro."); entrada.focus(); return; }
+    if (atual) atual.texto = val;
+    else { const c = camadaTextoPadrao(val); doc.camadas.push(c); selecionada = c.id; }
+    registrar(); desenhar(); abrirTexto(abaAtual);
+  }, true);
+  if (!atual) return;
+  opcao("Aplicar", "✓", () => aplicarTexto(atual), true);
+  opcao("Novo", "+", () => { selecionada = null; abrirTexto(abaAtual); });
+  [["estilo", "Estilo"], ["cor", "Cor"], ["efeito", "Efeito"], ["forma", "Forma"], ["camada", "Camada"]]
+    .forEach(([id, nome]) => aba(nome, () => abrirTexto(id), abaAtual === id));
+  const redesenhar = () => { registrar(); desenhar(); abrirTexto(abaAtual); };
+  if (ehVideo && videoEl && abaAtual === "camada") {
+    const durMax = Math.max(1, Math.round(videoTrim.duracao * 10));
+    slider("Aparece(s)", 0, durMax, Math.round((atual.tIni || 0) * 10), v => { atual.tIni = Math.min(v / 10, (atual.tFim != null ? atual.tFim : videoTrim.duracao) - 0.3); desenhar(); }, () => { registrar(); renderizarTimelineVideo(); });
+    slider("Some(s)", 0, durMax, Math.round((atual.tFim != null ? atual.tFim : videoTrim.duracao) * 10), v => { atual.tFim = Math.max(v / 10, (atual.tIni || 0) + 0.3); desenhar(); }, () => { registrar(); renderizarTimelineVideo(); });
+  }
+  if (abaAtual === "estilo") {
+    [["Neon", () => { atual.fonte = "Impacto"; atual.cor = "#00e5ff"; atual.preenchimento = "solida"; atual.contorno = 3; atual.corContorno = "#ff2e9a"; atual.sombra = true; atual.sombraCor = "#ff2e9a"; atual.sombraDesfoque = 18; }],
+     ["Meme", () => { atual.fonte = "Impacto"; atual.cor = "#ffffff"; atual.preenchimento = "solida"; atual.contorno = 8; atual.corContorno = "#111111"; atual.sombra = false; }],
+     ["Ouro", () => { atual.fonte = "Elegante"; atual.preenchimento = "gradiente"; atual.cor = "#fff0a6"; atual.cor2 = "#c98a04"; atual.anguloGradiente = 90; atual.contorno = 2; atual.corContorno = "#4a2e00"; }],
+     ["Editorial", () => { atual.fonte = "Serifada"; atual.cor = "#ffffff"; atual.preenchimento = "solida"; atual.espaco = 8; atual.contorno = 0; }],
+     ["Manuscrito", () => { atual.fonte = "Assinatura"; atual.cor = "#ffffff"; atual.preenchimento = "solida"; atual.contorno = 0; atual.sombra = true; }],
+     ["Destaque", () => { atual.destaque = true; atual.corDestaque = "rgba(13,92,64,0.92)"; atual.cor = "#ffffff"; atual.preenchimento = "solida"; }],
+     ["Limpo", () => { atual.contorno = 0; atual.destaque = false; atual.sombra = false; atual.preenchimento = "solida"; }]]
+      .forEach(([nome, aplicar]) => opcao(nome, "✦", () => { aplicar(); redesenhar(); }));
+    Object.keys(FONTES).forEach(f => opcao(f, "Aa", () => { atual.fonte = f; redesenhar(); }, atual.fonte === f));
+  } else if (abaAtual === "cor") {
+    [["Sólida", "solida"], ["Gradiente", "gradiente"], ["Textura", "textura"]]
+      .forEach(([nome, id]) => opcao(nome, "●", () => { atual.preenchimento = id; redesenhar(); }, atual.preenchimento === id));
+    cores(["#ffffff", "#35c878", "#0b3d2e", "#ffd166", "#ff2e9a", "#00c2ff", "#ff6b35", "#111111"],
+      atual.cor, cor => { atual.cor = cor; atual.preenchimento = atual.preenchimento === "textura" ? "solida" : atual.preenchimento; redesenhar(); });
+    const seletor = document.createElement("input");
+    seletor.type = "color"; seletor.value = atual.cor || "#ffffff"; seletor.className = "campo-cor";
+    seletor.oninput = () => { atual.cor = seletor.value; desenhar(); };
+    seletor.onchange = () => registrar();
+    $("opcoes").appendChild(seletor);
+    opcao("Conta-gotas", "💧", () => {
+      estadoFerramenta.contaGotas = true; estadoFerramenta.borrachaTexto = false;
+      aviso("Arraste sobre a foto para capturar a cor.");
+    }, !!estadoFerramenta.contaGotas);
+    if (atual.preenchimento === "gradiente") {
+      cores(["#ffd166", "#ff2e9a", "#00c2ff", "#35c878", "#ffffff", "#111111"],
+        atual.cor2, cor => { atual.cor2 = cor; redesenhar(); });
+      slider("Ângulo", 0, 360, atual.anguloGradiente || 0, v => atual.anguloGradiente = v, () => registrar());
+    }
+    if (atual.preenchimento === "textura") {
+      [["Madeira", "madeira"], ["Glitter", "glitter"], ["Mármore", "marmore"], ["Metal", "metal"]]
+        .forEach(([nome, id]) => opcao(nome, "▦", () => { atual.textura = id; redesenhar(); }, atual.textura === id));
+      opcao("Foto da galeria", "🖼️", () => {
+        const inp = $("input-foto-extra"); inp.value = "";
+        inp.onchange = () => {
+          if (!inp.files || !inp.files[0]) return;
+          const leitor = new FileReader();
+          leitor.onload = e => {
+            atual.textura = "foto"; atual.texturaFoto = e.target.result;
+            obterImagem(atual.texturaFoto, () => desenhar());
+            redesenhar();
+          };
+          leitor.readAsDataURL(inp.files[0]);
+        };
+        inp.click();
+      }, atual.textura === "foto");
+    }
+  } else if (abaAtual === "efeito") {
+    slider("Contorno", 0, 16, atual.contorno || 0, v => atual.contorno = v, () => registrar());
+    cores(["#0b3d2e", "#111111", "#ffffff", "#ff2e9a", "#ffd166"], atual.corContorno,
+      cor => { atual.corContorno = cor; redesenhar(); });
+    opcao("Sombra", "◐", () => { atual.sombra = !atual.sombra; redesenhar(); }, atual.sombra);
+    cores(["#000000", "#0b3d2e", "#ff2e9a", "#00c2ff"], atual.sombraCor || "#000000",
+      cor => { atual.sombraCor = cor; atual.sombra = true; redesenhar(); });
+    slider("Sombra desfoque", 0, 40, atual.sombraDesfoque || 0, v => atual.sombraDesfoque = v, () => registrar());
+    slider("Sombra opacidade", 0, 100, atual.sombraOpacidade == null ? 60 : atual.sombraOpacidade, v => atual.sombraOpacidade = v, () => registrar());
+    slider("Sombra X", -40, 40, atual.sombraX || 0, v => atual.sombraX = v, () => registrar());
+    slider("Sombra Y", -40, 40, atual.sombraY || 0, v => atual.sombraY = v, () => registrar());
+    slider("Opacidade", 5, 100, Math.round((atual.opacidade == null ? 1 : atual.opacidade) * 100),
+      v => atual.opacidade = v / 100, () => registrar());
+    [["Normal", "normal"], ["Multiplicar", "multiply"], ["Tela", "screen"], ["Sobrepor", "overlay"],
+     ["Escurecer", "darken"], ["Iluminar", "lighten"]]
+      .forEach(([nome, id]) => opcao("Mesclar " + nome, "◑", () => { atual.mesclar = id; redesenhar(); },
+        (atual.mesclar || "normal") === id));
+    opcao("Destaque", "▭", () => { atual.destaque = !atual.destaque; redesenhar(); }, atual.destaque);
+  } else if (abaAtual === "forma") {
+    slider("Dobra", -100, 100, atual.curva || 0, v => atual.curva = v, () => registrar());
+    slider("Tamanho", 4, 30, Math.round(atual.tamanho * 10), v => atual.tamanho = v / 10, () => registrar());
+    slider("Espaço letras", -2, 16, atual.espaco || 0, v => atual.espaco = v, () => registrar());
+    slider("Espaço linhas", -20, 80, atual.espacoLinhas == null ? 12 : atual.espacoLinhas, v => atual.espacoLinhas = v, () => registrar());
+    slider("Largura caixa", 15, 100, Math.round((atual.caixaLargura || .8) * 100), v => atual.caixaLargura = v / 100, () => registrar());
+    slider("Giro", -180, 180, atual.giro || 0, v => atual.giro = v, () => registrar());
+    [["Esquerda", "esquerda"], ["Centro", "centro"], ["Direita", "direita"]]
+      .forEach(([nome, id]) => opcao(nome, "≡", () => { atual.alinhamento = id; redesenhar(); },
+        (atual.alinhamento || "centro") === id));
+  } else {
+    const indice = doc.camadas.indexOf(atual);
+    opcao("Para frente", "⬆", () => {
+      if (indice < doc.camadas.length - 1) { [doc.camadas[indice], doc.camadas[indice + 1]] = [doc.camadas[indice + 1], doc.camadas[indice]]; redesenhar(); }
+    });
+    opcao("Para trás", "⬇", () => {
+      if (indice > 0) { [doc.camadas[indice], doc.camadas[indice - 1]] = [doc.camadas[indice - 1], doc.camadas[indice]]; redesenhar(); }
+    });
+    opcao("Duplicar", "⎘", () => {
+      const copia = clonar(atual); copia.id = Date.now(); copia.x = Math.min(.9, copia.x + .04); copia.y = Math.min(.9, copia.y + .04);
+      doc.camadas.push(copia); selecionada = copia.id; redesenhar();
+    });
+    opcao("Borracha", "⌫", () => {
+      estadoFerramenta.borrachaTexto = !estadoFerramenta.borrachaTexto; estadoFerramenta.contaGotas = false;
+      aviso(estadoFerramenta.borrachaTexto ? "Passe sobre as letras para apagar partes." : "Borracha desligada.");
+      abrirTexto("camada");
+    }, !!estadoFerramenta.borrachaTexto);
+    slider("Borracha tamanho", 3, 24, estadoFerramenta.borrachaTamanho || 8, v => estadoFerramenta.borrachaTamanho = v);
+    opcao("Limpar borracha", "↺", () => { atual.borracha = []; redesenhar(); });
+    opcao("Apagar texto", "🗑", () => apagarCamada(atual.id));
+  }
+}
+
+/* Figurinhas, Foto Extra, Desenhar, Borrar, Fundo, Camadas */
+function abrirFigurinhas(abaAtual = "emojis") {
+  limparBarra();
+  aba("Emojis", () => abrirFigurinhas("emojis"), abaAtual === "emojis");
+  aba("Salvas", () => abrirFigurinhas("salvas"), abaAtual === "salvas");
+  if (abaAtual === "salvas") {
+    const salvas = carregarFigurinhasSalvas();
+    if (!salvas.length) return opcao("Vazio", "—", () => {}, false, true);
+    salvas.forEach((src, idx) => {
+      const b = document.createElement("button");
+      b.className = "opcao";
+      b.innerHTML = `<img src="${src}" style="width:28px;height:28px;object-fit:contain;border-radius:4px"><span>#${idx + 1}</span>`;
+      b.onclick = () => {
+        const c = { id: Date.now(), tipo: "imagem", src, x: .5, y: .5, w: .38, tamanho: 1, giro: 0, opacidade: 1, circular: false };
+        doc.camadas.push(c); selecionada = c.id; registrar(); desenhar(); abrirCamadaSelecionada(c);
+      };
+      $("opcoes").appendChild(b);
+    });
+    return;
+  }
+  ["✨", "🔥", "❤️", "😎", "⭐", "🎉", "🌿", "⚡", "👑", "💯", "🦋", "🍀"].forEach(emoji =>
+    opcao("", emoji, () => {
+      const c = { id: Date.now(), tipo: "figurinha", emoji, x: .5, y: .5, tamanho: 1, giro: 0, w: .22, h: .22 };
+      doc.camadas.push(c); selecionada = c.id; registrar(); desenhar(); abrirCamadaSelecionada(c);
+    })
+  );
+}
+
+function abrirFotoExtra() {
+  limparBarra("Colagem / Foto por cima");
+  opcao("Adicionar", "+", () => {
+    const inp = $("input-foto-extra");
+    inp.value = "";
+    inp.onchange = () => {
+      if (!inp.files || !inp.files[0]) return;
+      const leitor = new FileReader();
+      leitor.onload = e => {
+        const c = { id: Date.now(), tipo: "imagem", src: e.target.result, x: .5, y: .5, w: .5, tamanho: 1, giro: 0, opacidade: 1, circular: false };
+        doc.camadas.push(c); selecionada = c.id; registrar(); desenhar(); abrirCamadaSelecionada(c);
+      };
+      leitor.readAsDataURL(inp.files[0]);
+    };
+    inp.click();
+  }, true);
+  // Layouts de colagem
+  const imgs = () => doc.camadas.filter(c => c.tipo === "imagem");
+  opcao("Lado a Lado", "◧", () => {
+    const l = imgs(); if (!l.length) return aviso("Adicione pelo menos 1 foto.");
+    l.forEach((c, i) => { c.x = i % 2 === 0 ? .28 : .72; c.y = .5; c.w = .44; c.tamanho = 1; c.giro = 0; c.circular = false; });
+    registrar(); desenhar(); aviso("Layout Lado a Lado aplicado!");
+  });
+  opcao("Empilhada", "⬒", () => {
+    const l = imgs(); if (!l.length) return aviso("Adicione pelo menos 1 foto.");
+    l.forEach((c, i) => { c.x = .5; c.y = i % 2 === 0 ? .28 : .72; c.w = .7; c.tamanho = 1; c.giro = 0; c.circular = false; });
+    registrar(); desenhar(); aviso("Layout Empilhado aplicado!");
+  });
+  opcao("Grade 2x2", "⊞", () => {
+    const l = imgs(); if (!l.length) return aviso("Adicione fotos primeiro.");
+    const pos = [[.28, .28], [.72, .28], [.28, .72], [.72, .72]];
+    l.forEach((c, i) => { const p = pos[i % 4]; c.x = p[0]; c.y = p[1]; c.w = .42; c.tamanho = 1; c.giro = 0; c.circular = false; });
+    registrar(); desenhar(); aviso("Grade 2x2 aplicada!");
+  });
+  opcao("3 Destaque", "◩", () => {
+    const l = imgs(); if (!l.length) return aviso("Adicione fotos primeiro.");
+    const pos = [[.5, .28, .76], [.28, .74, .42], [.72, .74, .42]];
+    l.forEach((c, i) => { const p = pos[i % 3]; c.x = p[0]; c.y = p[1]; c.w = p[2]; c.tamanho = 1; c.giro = 0; c.circular = false; });
+    registrar(); desenhar(); aviso("Layout 3 Destaque aplicado!");
+  });
+  const atual = doc.camadas.find(c => c.id === selecionada && c.tipo === "imagem");
+  if (atual) {
+    opcao("Circular", "◯", () => { atual.circular = !atual.circular; registrar(); desenhar(); abrirFotoExtra(); }, atual.circular);
+    slider("Tamanho", 2, 25, Math.round((atual.tamanho || 1) * 10), v => atual.tamanho = v / 10, () => registrar());
+    slider("Opac.", 10, 100, Math.round((atual.opacidade == null ? 1 : atual.opacidade) * 100), v => atual.opacidade = v / 100, () => registrar());
+    opcao("Editar Camada", "⚙", () => abrirCamadaSelecionada(atual));
+  }
+}
+
+function removerFundoAutomatico(tolerancia = 48) {
+  aviso("Removendo fundo...");
+  setTimeout(() => {
+    const c = document.createElement("canvas");
+    const esc = Math.min(1, 700 / Math.max(foto.naturalWidth, foto.naturalHeight));
+    c.width = Math.max(10, Math.round(foto.naturalWidth * esc));
+    c.height = Math.max(10, Math.round(foto.naturalHeight * esc));
+    const ctx = c.getContext("2d");
+    ctx.drawImage(foto, 0, 0, c.width, c.height);
+    const imgData = ctx.getImageData(0, 0, c.width, c.height);
+    const d = imgData.data, w = c.width, h = c.height;
+    const visitado = new Uint8Array(w * h);
+    const fila = [];
+
+    // Amostras das 4 bordas
+    const pontosBorda = [[0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1]];
+    pontosBorda.forEach(([bx, by]) => {
+      const idx = (by * w + bx) * 4;
+      const r0 = d[idx], g0 = d[idx + 1], b0 = d[idx + 2];
+      fila.push([bx, by, r0, g0, b0]);
+    });
+
+    while (fila.length) {
+      const [x, y, r0, g0, b0] = fila.pop();
+      if (x < 0 || y < 0 || x >= w || y >= h) continue;
+      const p = y * w + x;
+      if (visitado[p]) continue;
+      const idx = p * 4;
+      const dist = Math.abs(d[idx] - r0) + Math.abs(d[idx + 1] - g0) + Math.abs(d[idx + 2] - b0);
+      if (dist <= tolerancia) {
+        visitado[p] = 1;
+        d[idx + 3] = 0;
+        fila.push([x + 1, y, r0, g0, b0], [x - 1, y, r0, g0, b0], [x, y + 1, r0, g0, b0], [x, y - 1, r0, g0, b0]);
+      }
+    }
+    ctx.putImageData(imgData, 0, 0);
+    doc.fotoSemFundo = c.toDataURL("image/png");
+    obterImagem(doc.fotoSemFundo, () => { registrar(); desenhar(); aviso("Fundo removido!"); });
+  }, 40);
+}
+
+function abrirDesenhar() {
+  limparBarra(T().categorias[9]);
+  estadoFerramenta.cor = estadoFerramenta.cor || "#35c878";
+  estadoFerramenta.tamanho = estadoFerramenta.tamanho || 8;
+  estadoFerramenta.pincel = estadoFerramenta.pincel || "normal";
+  [["Normal", "normal", "✏️"], ["Neon", "neon", "✦"], ["Spray", "spray", "⁚"], ["Marcador", "marcador", "▬"]]
+    .forEach(([nome, id, ico]) => opcao(nome, ico, () => { estadoFerramenta.pincel = id; abrirDesenhar(); }, estadoFerramenta.pincel === id));
+  cores(["#35c878", "#ffffff", "#ffd166", "#ff2e9a", "#00c2ff", "#111111"], estadoFerramenta.cor, cor => { estadoFerramenta.cor = cor; abrirDesenhar(); });
+  slider("Pincel", 2, 30, estadoFerramenta.tamanho, v => estadoFerramenta.tamanho = v);
+}
+function abrirBorrar() {
+  limparBarra(T().categorias[10]);
+  estadoFerramenta.tamanho = estadoFerramenta.tamanho || 7;
+  slider("Geral", 0, 100, doc.ajustes.desfoque, v => doc.ajustes.desfoque = v, () => registrar());
+  slider("Pincel", 2, 20, estadoFerramenta.tamanho, v => estadoFerramenta.tamanho = v);
+}
+function abrirFundo() {
+  limparBarra(T().categorias[11]);
+  estadoFerramenta.tolFundo = estadoFerramenta.tolFundo || 48;
+  opcao("Remover Fundo", "🪄", () => removerFundoAutomatico(estadoFerramenta.tolFundo), !!doc.fotoSemFundo);
+  slider("Sensib.", 15, 130, estadoFerramenta.tolFundo, v => estadoFerramenta.tolFundo = v);
+  if (doc.fotoSemFundo) opcao("Restaurar", "↺", () => { doc.fotoSemFundo = null; registrar(); desenhar(); abrirFundo(); });
+  cores(["#ffffff", "#191919", "#0b3d2e", "#35c878", "#f2e3c6", "#87b7d4", "#f4a7b9", "transparent"], doc.fundo, cor => {
+    doc.fundo = cor; registrar(); desenhar(); abrirFundo();
+  });
+}
+function abrirCamadas() {
+  limparBarra(T().categorias[12]);
+  if (!doc.camadas.length) return opcao("Sem camadas", "—", () => {}, false, true);
+  doc.camadas.forEach((c, i) => opcao(`${i + 1}. ${c.tipo}`, "❏", () => {
+    selecionada = c.id; desenhar(); abrirCamadaSelecionada(c);
+  }, selecionada === c.id));
+}
+function abrirCamadaSelecionada(camada) {
+  modo = "ferramenta"; limparBarra(`Camada: ${camada.tipo}`);
+  const idx = doc.camadas.findIndex(c => c.id === camada.id);
+  if (ehVideo && videoEl) {
+    const durMax = Math.max(1, Math.round(videoTrim.duracao * 10));
+    slider("Início(s)", 0, durMax, Math.round((camada.tIni || 0) * 10), v => { camada.tIni = v / 10; desenhar(); }, () => registrar());
+    slider("Fim(s)", 0, durMax, Math.round((camada.tFim != null ? camada.tFim : videoTrim.duracao) * 10), v => { camada.tFim = v / 10; desenhar(); }, () => registrar());
+  }
+  if (camada.tipo === "imagem") {
+    opcao("Circular", "◯", () => { camada.circular = !camada.circular; registrar(); desenhar(); abrirCamadaSelecionada(camada); }, camada.circular);
+  }
+  if (camada.tamanho != null) slider("Tamanho", 2, 30, Math.round(camada.tamanho * 10), v => camada.tamanho = v / 10, () => registrar());
+  slider("Giro", -180, 180, camada.giro || 0, v => camada.giro = v, () => registrar());
+  slider("Opac.", 10, 100, Math.round((camada.opacidade == null ? 1 : camada.opacidade) * 100), v => camada.opacidade = v / 100, () => registrar());
+  opcao("Subir", "↑", () => { if (idx < doc.camadas.length - 1) { [doc.camadas[idx], doc.camadas[idx + 1]] = [doc.camadas[idx + 1], doc.camadas[idx]]; registrar(); desenhar(); abrirCamadaSelecionada(camada); } });
+  opcao("Descer", "↓", () => { if (idx > 0) { [doc.camadas[idx], doc.camadas[idx - 1]] = [doc.camadas[idx - 1], doc.camadas[idx]]; registrar(); desenhar(); abrirCamadaSelecionada(camada); } });
+  opcao("Duplicar", "⎘", () => { const cp = clonar(camada); cp.id = Date.now(); cp.x += .04; cp.y += .04; doc.camadas.push(cp); selecionada = cp.id; registrar(); desenhar(); });
+  opcao("Apagar", "🗑", () => apagarCamada(camada.id));
+}
+function apagarCamada(id) {
+  doc.camadas = doc.camadas.filter(c => c.id !== id);
+  if (selecionada === id) selecionada = null;
+  registrar(); desenhar(); mostrarCategorias();
+}
+
+/* 6. TOQUE NO PALCO */
+let gesto = null;
+function posicao(e) { const r = arte.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height }; }
+tela.addEventListener("pointerdown", e => {
+  if (!doc) return; tela.setPointerCapture(e.pointerId); const p = posicao(e);
+  if (categoriaAtual === 0) {
+    e.preventDefault();
+    const r = arte.getBoundingClientRect(), px = p.x * r.width, py = p.y * r.height;
+    const cantos = [["nw", molduraEstado.x, molduraEstado.y], ["ne", molduraEstado.x + molduraEstado.w, molduraEstado.y],
+                    ["sw", molduraEstado.x, molduraEstado.y + molduraEstado.h], ["se", molduraEstado.x + molduraEstado.w, molduraEstado.y + molduraEstado.h]];
+    let canto = null, menor = 64;
+    cantos.forEach(([nome, cx, cy]) => {
+      const d = Math.hypot(px - cx * r.width, py - cy * r.height);
+      if (d < menor) { menor = d; canto = nome; }
+    });
+    gesto = { tipo: canto ? "canto-moldura" : "mover-moldura", canto, inicio: p, antes: clonar(molduraEstado) }; return;
+  }
+  if (categoriaAtual === 5 && (estadoFerramenta.contaGotas || estadoFerramenta.borrachaTexto)) {
+    const atual = doc.camadas.find(c => c.id === selecionada && c.tipo === "texto");
+    if (atual) {
+      gesto = { tipo: estadoFerramenta.contaGotas ? "conta-gotas" : "borracha-texto", camada: atual };
+      tratarGestoTexto(p); return;
+    }
+  }
+  if (categoriaAtual === 5) {
+    const atual = doc.camadas.find(c => c.id === selecionada && c.tipo === "texto");
+    if (atual) {
+      const bw = atual.w || .6, bh = atual.h || .16;
+      const cantos = [[atual.x - bw / 2, atual.y - bh / 2], [atual.x + bw / 2, atual.y - bh / 2],
+                      [atual.x - bw / 2, atual.y + bh / 2], [atual.x + bw / 2, atual.y + bh / 2]];
+      const perto = (q, raio) => Math.hypot(p.x - q[0], (p.y - q[1]) * doc.altura / doc.largura) < raio;
+      if (cantos.some(q => perto(q, .055))) {
+        gesto = { tipo: "redimensionar-texto", camada: atual, dist: Math.hypot(p.x - atual.x, p.y - atual.y), tamanho: atual.tamanho };
+        return;
+      }
+      if (perto([atual.x, atual.y - bh / 2 - .07], .055)) {
+        gesto = { tipo: "girar-texto", camada: atual }; return;
+      }
+      if (perto([atual.x - bw / 2, atual.y], .045) || perto([atual.x + bw / 2, atual.y], .045)) {
+        gesto = { tipo: "caixa-texto", camada: atual }; return;
+      }
+    }
+  }
+  if (categoriaAtual === 3) {
+    const c = { id: Date.now(), tipo: "retoque", modo: estadoFerramenta.retoqueModo || "apagar", pontos: [[p.x, p.y]], tamanho: estadoFerramenta.tamanho || 12, cor: estadoFerramenta.cor || "#35c878" };
+    doc.camadas.push(c); gesto = { tipo: "traco", camada: c }; desenhar(); return;
+  }
+  if (categoriaAtual === 4) { gesto = { tipo: "selecao", inicio: p, pontos: [[p.x, p.y]] }; return; }
+  if (categoriaAtual === 9) {
+    const c = { id: Date.now(), tipo: "desenho", pontos: [[p.x, p.y]], cor: estadoFerramenta.cor || "#35c878", tamanho: estadoFerramenta.tamanho || 8, pincel: estadoFerramenta.pincel || "normal" };
+    doc.camadas.push(c); gesto = { tipo: "traco", camada: c }; return;
+  }
+  if (categoriaAtual === 10) {
+    const c = { id: Date.now(), tipo: "borrar", pontos: [[p.x, p.y]], tamanho: estadoFerramenta.tamanho || 7 };
+    doc.camadas.push(c); gesto = { tipo: "traco", camada: c }; return;
+  }
+  const camada = [...doc.camadas].reverse().find(c => ["texto", "figurinha", "copia", "imagem"].includes(c.tipo) && Math.abs(p.x - c.x) < (c.w || .3) / 2 && Math.abs(p.y - c.y) < (c.h || .2) / 2);
+  if (camada) {
+    selecionada = camada.id;
+    gesto = { tipo: "mover-camada", camada, dx: p.x - camada.x, dy: p.y - camada.y };
+    if (categoriaAtual === 5 && camada.tipo === "texto") abrirTexto();
+    if (categoriaAtual === 7 && camada.tipo === "imagem") abrirFotoExtra();
+    desenhar();
+  }
+});
+function tratarGestoTexto(p) {
+  if (!gesto || !gesto.camada) return;
+  if (gesto.tipo === "conta-gotas") {
+    const base = telaBaseTemporaria(tela.width, tela.height);
+    const bx = Math.max(0, Math.min(tela.width - 1, Math.round(p.x * tela.width)));
+    const by = Math.max(0, Math.min(tela.height - 1, Math.round(p.y * tela.height)));
+    const px = base.getContext("2d", { willReadFrequently: true }).getImageData(bx, by, 1, 1).data;
+    gesto.camada.cor = "#" + [px[0], px[1], px[2]].map(v => v.toString(16).padStart(2, "0")).join("");
+    gesto.camada.preenchimento = "solida"; desenhar();
+  } else if (gesto.tipo === "borracha-texto") {
+    gesto.camada.borracha = gesto.camada.borracha || [];
+    gesto.camada.borracha.push([p.x, p.y, estadoFerramenta.borrachaTamanho || 8]);
+    desenhar();
+  }
+}
+tela.addEventListener("pointermove", e => {
+  if (!gesto) return; const p = posicao(e);
+  if (["conta-gotas", "borracha-texto"].includes(gesto.tipo)) { tratarGestoTexto(p); return; }
+  if (gesto.tipo === "redimensionar-texto") {
+    const dist = Math.hypot(p.x - gesto.camada.x, p.y - gesto.camada.y);
+    gesto.camada.tamanho = limitar(gesto.tamanho * dist / Math.max(.01, gesto.dist), .3, 3.2);
+    desenhar(); return;
+  }
+  if (gesto.tipo === "girar-texto") {
+    gesto.camada.giro = Math.round(Math.atan2(p.y - gesto.camada.y, p.x - gesto.camada.x) * 180 / Math.PI + 90);
+    desenhar(); return;
+  }
+  if (gesto.tipo === "caixa-texto") {
+    gesto.camada.caixaLargura = limitar(Math.abs(p.x - gesto.camada.x) * 2, .15, 1);
+    desenhar(); return;
+  }
+  if (gesto.tipo === "mover-moldura") {
+    molduraEstado.x = Math.max(0, Math.min(1 - molduraEstado.w, gesto.antes.x + p.x - gesto.inicio.x));
+    molduraEstado.y = Math.max(0, Math.min(1 - molduraEstado.h, gesto.antes.y + p.y - gesto.inicio.y));
+    mostrarMoldura();
+  } else if (gesto.tipo === "canto-moldura") {
+    molduraEstado.w = Math.max(.08, Math.min(1 - molduraEstado.x, p.x - molduraEstado.x));
+    molduraEstado.h = molduraEstado.proporcao ? molduraEstado.w * (doc.largura / doc.altura) / molduraEstado.proporcao : Math.max(.08, Math.min(1 - molduraEstado.y, p.y - molduraEstado.y));
+    mostrarMoldura();
+  } else if (gesto.tipo === "selecao") {
+    gesto.pontos.push([p.x, p.y]); const ctx = sobre.getContext("2d"); ctx.clearRect(0, 0, sobre.width, sobre.height);
+    const forma = estadoFerramenta.forma, x = Math.min(gesto.inicio.x, p.x), y = Math.min(gesto.inicio.y, p.y), w = Math.abs(p.x - gesto.inicio.x), h = Math.abs(p.y - gesto.inicio.y);
+    selecao = { forma, path: gesto.pontos, x, y, w, h };
+    if (forma === "laco") {
+      const xs = gesto.pontos.map(q => q[0]), ys = gesto.pontos.map(q => q[1]);
+      selecao.x = Math.min(...xs); selecao.y = Math.min(...ys);
+      selecao.w = Math.max(...xs) - selecao.x; selecao.h = Math.max(...ys) - selecao.y;
+    }
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.setLineDash([7, 5]);
+    caminhoForma(ctx, forma, selecao.x * sobre.width, selecao.y * sobre.height, selecao.w * sobre.width, selecao.h * sobre.height, selecao.path);
+    ctx.stroke();
+  } else if (gesto.tipo === "traco") {
+    const ultimo = gesto.camada.pontos[gesto.camada.pontos.length - 1];
+    if (!ultimo || Math.hypot(p.x - ultimo[0], p.y - ultimo[1]) > .003) {
+      gesto.camada.pontos.push([p.x, p.y]); desenhar();
+    }
+  }
+  else if (gesto.tipo === "mover-camada") { gesto.camada.x = Math.max(0, Math.min(1, p.x - gesto.dx)); gesto.camada.y = Math.max(0, Math.min(1, p.y - gesto.dy));
+    const ctxGuia = sobre.getContext("2d");
+    ctxGuia.clearRect(0, 0, sobre.width, sobre.height);
+    ctxGuia.strokeStyle = "#ff2e9a"; ctxGuia.lineWidth = 1.5; ctxGuia.setLineDash([7, 6]);
+    if (Math.abs(gesto.camada.x - .5) < .018) {
+      gesto.camada.x = .5;
+      ctxGuia.beginPath(); ctxGuia.moveTo(sobre.width / 2, 0); ctxGuia.lineTo(sobre.width / 2, sobre.height); ctxGuia.stroke();
+    }
+    if (Math.abs(gesto.camada.y - .5) < .018) {
+      gesto.camada.y = .5;
+      ctxGuia.beginPath(); ctxGuia.moveTo(0, sobre.height / 2); ctxGuia.lineTo(sobre.width, sobre.height / 2); ctxGuia.stroke();
+    } desenhar(); }
+});
+function finalizarGesto() {
+  if (!gesto) return;
+  sobre.getContext("2d").clearRect(0, 0, sobre.width, sobre.height);
+  if (["traco", "mover-camada", "conta-gotas", "borracha-texto", "redimensionar-texto", "girar-texto", "caixa-texto"].includes(gesto.tipo)) registrar();
+  if (gesto.tipo === "selecao") abrirSelecao();
+  gesto = null;
+}
+tela.addEventListener("pointerup", finalizarGesto);
+tela.addEventListener("pointercancel", finalizarGesto);
+
+/* 7. SALVAR, FECHAR E INICIALIZAR */
+function salvar() {
+  if (!doc || !foto) return;
+  desenharAgora();
+  const esc = Math.min(1, 4096 / Math.max(doc.largura, doc.altura));
+  const saida = document.createElement("canvas");
+  saida.width = Math.max(1, Math.round(doc.largura * esc)); saida.height = Math.max(1, Math.round(doc.altura * esc));
+  const selAntes = selecionada; selecionada = null;
+  try { desenharDocumento(saida.getContext("2d", { willReadFrequently: true }), saida.width, saida.height); }
+  finally { selecionada = selAntes; }
+  const a = new Date(), pad = n => String(n).padStart(2, "0");
+  const nome = `vertice_${a.getFullYear()}${pad(a.getMonth() + 1)}${pad(a.getDate())}_${pad(a.getHours())}${pad(a.getMinutes())}${pad(a.getSeconds())}.png`;
+  const dados = saida.toDataURL("image/png");
+  if (window.AndroidBridge && window.AndroidBridge.salvarImagem) window.AndroidBridge.salvarImagem(dados, nome);
+  else { const link = document.createElement("a"); link.href = dados; link.download = nome; link.click(); }
+  sujo = false; aviso(T().salvo);
+}
+$("salvar").onclick = salvar;
+$("input-lote").onchange = e => { aplicarEstiloEmLote([...e.target.files]); e.target.value = ""; };
+
+function tentarFechar() {
+  if (!sujo) { fecharParaInicio(); return; }
+  const folha = $("folha");
+  folha.innerHTML = `<h2>${T().sairTitulo}</h2><p>${T().sairTexto}</p>`;
+  [[T().salvarSair, "principal", () => { salvar(); $("modal").hidden = true; fecharParaInicio(); }],
+   [T().descartarSair, "", () => { $("modal").hidden = true; fecharParaInicio(); }],
+   [T().continuar, "", () => $("modal").hidden = true]].forEach(([nome, classe, acao]) => {
+    const b = document.createElement("button"); b.textContent = nome; b.className = classe; b.onclick = acao; folha.appendChild(b);
+  });
+  $("modal").hidden = false;
+}
+$("fechar").onclick = tentarFechar;
+
+aplicarIdioma();
+</script>
+</body>
+</html>
